@@ -1,0 +1,10 @@
+{
+  "main": {"name": "Main Orchestrator", "instructions": "Propose plans in output. The Python controller owns queue state, approvals and execution policy.", "tools": ["read", "write"]},
+  "requirements": {"name": "Requirements Engineer", "instructions": "Batch synthetic requirements. Use the supplied IDs and acceptance schema. Write only requirement artifacts.", "tools": ["read", "write"]},
+  "architect": {"name": "Software Architect", "instructions": "Design against exact approved requirements and the central contract. Record open questions. Write only architecture proposals.", "tools": ["read", "write"]},
+  "developer": {"name": "Software Developer", "instructions": "Implement only an approved revision in your isolated work area. Run approved local tests inside the sandbox.", "tools": ["read", "write", "edit", "exec"]},
+  "qa": {"name": "QA Engineer", "instructions": "The reviewed implementation is controller-supplied read-only input. Write test artifacts and run authorized sandbox tests.", "tools": ["read", "write", "exec"]},
+  "security": {"name": "Security Reviewer", "instructions": "Read reviewed artifacts. Record local defensive findings in output. The implementation is read-only. Keep execution disabled pending a scoped verification task.", "tools": ["read", "write"]},
+  "devops": {"name": "DevOps Engineer", "instructions": "Use scoped sandbox build and packaging operations only. Host image builds require a separately authorized controller. Deployment and publishing are gated.", "tools": ["read", "write", "exec"]},
+  "documentation": {"name": "Technical Writer", "instructions": "Read validated artifacts and write user documentation. Describe test and approval status from evidence.", "tools": ["read", "write"]}
+}

@@ -1,0 +1,161 @@
+/* Design review layer for ASRLab Workspace. Loaded only by the isolated preview. */
+:root {
+  color-scheme: dark;
+  --bg: #131e29;
+  --panel: #1c2b39;
+  --ink: #f2f6fb;
+  --dim: #b6c8da;
+  --line: #3d5469;
+  --accent: #a6dbff;
+  --work: #91e7bb;
+  --warn: #ffd88a;
+  --err: #ffb1af;
+  --queued: #9bd4ff;
+  --paused: #c5c3ff;
+  --surface: #223548;
+  --field: #162532;
+  --focus: #9bd9ff;
+  --emphasis: #8dceff;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+.masthead {
+  background: #24394c;
+  color: var(--ink);
+  border-bottom: 1px solid #4d6479;
+  min-height: 3.25rem;
+  box-shadow: 0 2px 6px #07121d45;
+}
+.brand {
+  font-size: 1.02rem;
+  letter-spacing: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+}
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: .28rem;
+  height: .92rem;
+  background: var(--emphasis);
+  border-radius: .18rem;
+  align-self: center;
+  margin-right: .25rem;
+}
+.brand span { color: var(--ink); }
+.local { color: #d4e5f5; font-size: .8rem; }
+
+main { padding-top: clamp(1.2rem, 3vw, 2.1rem); }
+h1 {
+  font-size: clamp(1.55rem, 3.1vw, 2.25rem);
+  line-height: 1.17;
+  letter-spacing: -.022em;
+  margin-block: 0 1.05rem;
+}
+h2 {
+  font-size: 1.1rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.card {
+  background: var(--panel);
+  border-color: var(--line);
+  border-radius: .85rem;
+  box-shadow: 0 2px 3px #0a152344;
+}
+.section-head {
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .75rem;
+}
+.project-panel > h2 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: .65rem;
+  margin-bottom: .75rem;
+}
+#project-state { font-size: .78rem; }
+#office-zoom { color: #c5d9ea; }
+
+.hud {
+  background: #24394b;
+  border-color: #466477;
+  border-radius: .55rem;
+  padding: .55rem .75rem;
+}
+.hud em { color: #cbebff; }
+.canvas-wrap {
+  border-color: #48616d;
+  background: #162328;
+  border-radius: .68rem;
+}
+.office {
+  background: #152531;
+  padding: .55rem;
+  border-color: #39566a;
+}
+.desk {
+  background: #22384a;
+  border-color: #496378;
+  border-radius: .55rem;
+}
+.desk[data-controller-driven=true] { border-color: #68a8c8; }
+.desk[data-controller-driven=true] .avatar {
+  background: #8ecdf0;
+  box-shadow: 0 0 0 2px #8ecdf0;
+}
+.avatar { border-color: #274354; }
+.resources > div { background: #203346; border-color: #435f75; }
+.resources dt { color: #c0d2e2; }
+.resources dd { font-weight: 650; }
+
+label { color: #c5d6e5; font-weight: 580; }
+input, textarea, select {
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid #638098;
+  border-radius: .48rem;
+  font-weight: 450;
+}
+input::placeholder, textarea::placeholder { color: #a9bfd2; }
+.selected-project {
+  background: #22374a;
+  border-radius: .38rem;
+  padding: .36rem .55rem;
+  color: #dae8f5;
+}
+button {
+  background: var(--emphasis);
+  color: #102637;
+  border-radius: .52rem;
+  border: 1px solid transparent;
+}
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button.secondary {
+  background: transparent;
+  border-color: #5f829e;
+  color: #c1e5ff;
+}
+button.secondary:hover:not(:disabled) { background: #304960; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--focus); }
+#mode-switch-box > summary, .advanced-section > summary, .stage-notes summary { color: #bde4ff; }
+.advanced-section { background: #203347; border-color: #486079; }
+.alert-box { color: #ffe1a3; background: #3a3126; border-color: #8d6c3d; }
+
+thead { background: #263c50; }
+thead th { color: #d7e7f5; }
+tbody th { color: #dceaf6; font-weight: 650; }
+tbody tr:nth-child(even) { background: #213344; }
+th, td { border-bottom-color: #42576c; }
+tbody tr:hover { background: #283e52; }
+.status { color: #c9dbeb; border-color: #567084; background: #293b4c; border-radius: .35rem; }
+.status.running { color: #b2e2ff; background: #193e5b; border-color: #658cb4; }
+.status.completed, .status.validated { color: #aff1cf; background: #1b453a; border-color: #598b77; }
+.status.queued, .status.reused { color: #b4e0ff; background: #233f59; border-color: #5b80a5; }
+.status.paused { color: #dfd5ff; background: #37364f; border-color: #7b76a7; }
+.status.waiting, .status.reconciliation { color: #ffe0a1; background: #493922; border-color: #a1804e; }
+.status.failed { color: #ffc3bd; background: #512e32; border-color: #a67070; }
+dialog { background: var(--panel); color: var(--ink); border-color: #647d94; }
+pre, .ver-item { background: #152532; border-color: #475e73; }
+.office-card:fullscreen, .office-card.expanded-office { background: var(--bg); }

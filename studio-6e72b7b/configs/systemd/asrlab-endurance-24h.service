@@ -1,0 +1,22 @@
+[Unit]
+Description=ASRLab 24-hour autonomous endurance and stability test (V2)
+After=asrlab-docker-rootless.service asrlab-openclaw-phase04.service asrlab-native-worker.service asrlab-native-dashboard.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ASRLab-AI-SDLC-Ubuntu
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/systemd-inhibit --what=sleep:idle --who=asrlab-endurance --why="ASRLab 24-hour autonomous endurance test V2" --mode=block /usr/bin/python3 -B -m orchestrator.native_endurance run --hours 24 --interval 60 --authorized-by BKANBER --run-id endurance-v2-20261204T1506Z --workloads-config %h/ASRLab-AI-SDLC-Ubuntu/configs/endurance_24h_workloads.json --evidence-dir /srv/asrlab-data/qwen4-evaluation/endurance/endurance-v2-20261204T1506Z --model qwen4:35b-a3b-q4_K_M --compare-with /srv/asrlab-data/qwen4-evaluation/endurance/endurance-24h-20261204T1248Z
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=yes
+UMask=0077
+Restart=no
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=45
+
+[Install]
+WantedBy=default.target

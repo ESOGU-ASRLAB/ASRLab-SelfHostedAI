@@ -1,0 +1,19 @@
+[Unit]
+Description=ASRLab loopback OpenClaw inference Gateway
+
+[Service]
+WorkingDirectory=%h/.local/share/asrlab-openclaw
+ExecStartPre=%h/ASRLab-AI-SDLC-Ubuntu/scripts/06_configure_openclaw.sh --cli config validate
+ExecStart=%h/ASRLab-AI-SDLC-Ubuntu/scripts/06_configure_openclaw.sh --cli gateway run
+NoNewPrivileges=yes
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=35
+
+[Install]
+WantedBy=default.target

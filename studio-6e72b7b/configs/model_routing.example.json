@@ -1,0 +1,50 @@
+{
+  "activation": "example_only",
+  "base_url": "http://127.0.0.1:11434",
+  "fallbacks": [],
+  "max_concurrent_jobs": 1,
+  "provider": "ollama",
+  "roles": {
+    "architect": {
+      "digest": "e7a64ff15fb174c42b4f463e5c888c4f2c7b9cabf9e8d65a1c0874405426c1b2",
+      "model": "nemotron-3.5-lightning:30b-a3b-q4_K_M",
+      "status": "retain"
+    },
+    "developer": {
+      "digest": null,
+      "model": null,
+      "status": "pending_independent_evaluation"
+    },
+    "devops": {
+      "digest": null,
+      "model": null,
+      "status": "pending_independent_evaluation"
+    },
+    "documentation": {
+      "digest": "e7a64ff15fb174c42b4f463e5c888c4f2c7b9cabf9e8d65a1c0874405426c1b2",
+      "model": "nemotron-3.5-lightning:30b-a3b-q4_K_M",
+      "status": "pending_live_validation"
+    },
+    "main": {
+      "digest": "e7a64ff15fb174c42b4f463e5c888c4f2c7b9cabf9e8d65a1c0874405426c1b2",
+      "model": "nemotron-3.5-lightning:30b-a3b-q4_K_M",
+      "status": "retain"
+    },
+    "qa": {
+      "digest": null,
+      "model": null,
+      "status": "pending_independent_evaluation"
+    },
+    "requirements": {
+      "digest": "e7a64ff15fb174c42b4f463e5c888c4f2c7b9cabf9e8d65a1c0874405426c1b2",
+      "model": "nemotron-3.5-lightning:30b-a3b-q4_K_M",
+      "status": "retain"
+    },
+    "security": {
+      "digest": null,
+      "model": null,
+      "status": "pending_independent_evaluation"
+    }
+  },
+  "schema_version": 1
+}

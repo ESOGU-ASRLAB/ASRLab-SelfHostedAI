@@ -1,0 +1,18 @@
+{
+  "gateway": {
+    "purpose": "existing inference-only Gateway",
+    "enabled_tools": [],
+    "host_execution": false,
+    "elevated": false,
+    "background_jobs": false
+  },
+  "phase05_smoke": {
+    "purpose": "one manually invoked calculator smoke in an isolated profile",
+    "enabled_tools_after_policy_verification": ["read", "write"],
+    "host_execution": false,
+    "agent_execution": false,
+    "elevated": false,
+    "maximum_concurrent_jobs": 1,
+    "run_generated_code": "independent operator tests inside the inspected Docker container after review"
+  }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equipment register</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><span class="brand">ASRLab</span><h1>Equipment register</h1></div>
+    <a class="button secondary" href="/api/equipment/export.csv" download>Export inventory CSV</a>
+  </header>
+  <main>
+    <dl class="stats" id="stats" aria-label="Inventory statistics">
+      <div><dt>Total equipment</dt><dd id="total">—</dd></div>
+      <div><dt>Active</dt><dd id="active">—</dd></div>
+      <div><dt>Maintenance</dt><dd id="maintenance-count">—</dd></div>
+      <div><dt>Decommissioned</dt><dd id="decommissioned">—</dd></div>
+    </dl>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <div class="layout">
+      <section class="panel inventory" aria-labelledby="inventory-heading">
+        <h2 id="inventory-heading">Inventory</h2>
+        <form id="search-form" class="search">
+          <label>Search name or description <input name="q" type="search"></label>
+          <label>Status <select name="status">
+            <option value="">All statuses</option><option value="ACTIVE">Active</option>
+            <option value="MAINTENANCE">Maintenance</option><option value="DECOMMISSIONED">Decommissioned</option>
+          </select></label>
+          <button type="submit">Search</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Equipment</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Register equipment</h2>
+        <form id="equipment-form">
+          <label>Name <input name="name" required maxlength="120"></label>
+          <label>Description <textarea name="description" maxlength="2000" rows="3"></textarea></label>
+          <label>Status <select name="status">
+            <option value="ACTIVE">Active</option><option value="MAINTENANCE">Maintenance</option>
+            <option value="DECOMMISSIONED">Decommissioned</option>
+          </select></label>
+          <div class="actions"><button id="save" type="submit">Register</button>
+            <button id="cancel" type="button" class="secondary" hidden>Cancel edit</button></div>
+        </form>
+      </section>
+    </div>
+    <section class="panel history" id="history-panel" aria-labelledby="history-heading">
+      <h2 id="history-heading">Maintenance history</h2>
+      <form id="history-lookup" class="lookup">
+        <label>Equipment ID <input name="id" required inputmode="numeric" pattern="[1-9][0-9]{0,18}"></label>
+        <button type="submit" class="secondary">View history</button>
+      </form>
+      <ol id="history"></ol>
+      <form id="maintenance-form" hidden>
+        <h3>Add maintenance record</h3>
+        <div class="maintenance-fields">
+          <label>Date <input name="maintenance_date" type="date" required></label>
+          <label>Type <input name="type" maxlength="120" required></label>
+          <label>Description <textarea name="description" maxlength="2000" rows="2" required></textarea></label>
+          <label>Result <textarea name="result" maxlength="1000" rows="2" required></textarea></label>
+        </div>
+        <button type="submit">Add record</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

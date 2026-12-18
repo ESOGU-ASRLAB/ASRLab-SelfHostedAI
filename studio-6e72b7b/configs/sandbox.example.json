@@ -1,0 +1,36 @@
+{
+  "agents": {
+    "defaults": {
+      "sandbox": {
+        "mode": "all",
+        "backend": "docker",
+        "scope": "agent",
+        "workspaceAccess": "rw",
+        "workspaceRoot": "<PRIVATE_SMOKE_PROFILE>/sandboxes",
+        "docker": {
+          "image": "openclaw-sandbox:2026.11.13-trixie",
+          "containerPrefix": "asrlab-phase05-",
+          "workdir": "/workspace",
+          "readOnlyRoot": true,
+          "network": "none",
+          "user": "1000:1000",
+          "capDrop": ["ALL"],
+          "tmpfs": ["/tmp", "/var/tmp", "/run"],
+          "memory": "1g",
+          "memorySwap": "1g",
+          "cpus": 2,
+          "pidsLimit": 256,
+          "binds": []
+        },
+        "browser": { "enabled": false }
+      }
+    }
+  },
+  "tools": {
+    "deny": ["*"],
+    "elevated": { "enabled": false },
+    "exec": { "security": "deny" },
+    "fs": { "workspaceOnly": true },
+    "sandbox": { "tools": { "allow": ["read", "write"], "deny": ["exec", "process"] } }
+  }
+}

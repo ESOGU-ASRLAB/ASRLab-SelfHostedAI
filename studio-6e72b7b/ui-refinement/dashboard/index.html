@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASRLab Workspace</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/star-office/layout.js" defer></script>
+  <script src="/office.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a href="/" class="brand">ASRLab <span>Workspace</span></a>
+    <span class="local">Local OpenClaw Runtime · Loopback Only</span>
+  </header>
+  <main>
+    <h1>Engineering workspace</h1>
+    <div class="layout">
+      <section class="card office-card" aria-labelledby="office-title">
+        <div class="section-head">
+          <h2 id="office-title">Virtual office</h2>
+          <div class="office-tools">
+            <span class="caption" id="telemetry">Waiting for telemetry</span>
+            <button type="button" class="secondary" id="office-zoom-out" aria-label="Zoom out" disabled>−</button>
+            <output id="office-zoom" aria-label="Office zoom">100%</output>
+            <button type="button" class="secondary" id="office-zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="secondary" id="office-fullscreen" aria-pressed="false">Fullscreen</button>
+          </div>
+        </div>
+        <div id="active-hud" class="hud">
+          <span><strong>Active role:</strong> <em id="hud-role">None</em></span>
+          <span><strong>Project:</strong> <em id="hud-project">—</em></span>
+          <span><strong>Stage:</strong> <em id="hud-stage">—</em></span>
+          <span><strong>Elapsed:</strong> <em id="hud-elapsed">—</em></span>
+          <span><strong>Model:</strong> <em id="hud-model">—</em></span>
+        </div>
+        <div class="canvas-wrap" tabindex="0" role="region" aria-label="Office canvas, scrollable when zoomed">
+          <canvas id="office-canvas" width="1280" height="720" aria-label="Animated virtual office"></canvas>
+        </div>
+        <div id="office" class="office" aria-label="Agent activity"></div>
+        <dl id="resources" class="resources"></dl>
+      </section>
+      <aside class="card project-panel">
+        <h2>Projects</h2>
+        <form id="login">
+          <label>Local access key <input id="key" type="password" autocomplete="off" required></label>
+          <button type="submit">Unlock controls</button>
+        </form>
+        <div id="project-controls" hidden>
+          <label>Project <select id="projects" aria-describedby="selected-project"></select></label>
+          <p id="selected-project" class="caption selected-project" hidden></p>
+          <form id="task-form" hidden>
+            <label>Natural-language task (optional addendum before start)
+              <textarea id="task-text" name="task" maxlength="8192" placeholder="Describe the engineering task for the eight roles"></textarea>
+            </label>
+            <button type="submit">Start workflow with task</button>
+          </form>
+          <div id="commands" class="commands"></div>
+          <p id="dev-mode-note" class="caption"></p>
+          <div id="intervention-banner" class="alert-box" hidden></div>
+          <details class="project-section" open>
+            <summary>Create or import a project</summary>
+            <form id="intake">
+              <label>Project ID <input name="project" required pattern="[a-z0-9][a-z0-9\-]{0,45}"></label>
+              <label>Title <input name="title" required maxlength="160"></label>
+              <label>Project brief <textarea name="brief" required maxlength="8192"></textarea></label>
+              <label>Local model (specialist roles) <select name="model" id="models"></select></label>
+              <details class="advanced-section">
+                <summary>Advanced project options</summary>
+                <div class="form-fields">
+              <label>Orchestration mode
+                <select name="orchestration_mode" id="orchestration-mode">
+                  <option value="deterministic" selected>Deterministic (default — controller-driven)</option>
+                  <option value="llm_assisted">LLM-assisted (optional — local model)</option>
+                </select>
+              </label>
+              <label>Execution mode
+                <select name="execution_mode" id="execution-mode">
+                  <option value="autonomous" selected>Autonomous (default — unattended; QA freezes tests before Dev)</option>
+                  <option value="supervised">Supervised (optional — human approval per stage)</option>
+                </select>
+              </label>
+              <label>Optional operator unittest override (not required in Autonomous mode)
+                <textarea name="test_spec" maxlength="32768" placeholder="Leave blank for automatic QA Engineer acceptance test generation before Developer starts"></textarea>
+              </label>
+              <label>Test spec reviewer (only if supplying a manual override above)
+                <input name="test_spec_reviewer" maxlength="100" placeholder="Optional">
+              </label>
+                </div>
+              </details>
+              <details class="advanced-section">
+                <summary>Repository import</summary>
+                <div class="form-fields">
+              <label>Staged repository folder
+                <select id="staged-imports"><option value="">None (create fresh project)</option></select>
+                <input name="source" id="import-source" placeholder="Optional folder under state/native_openclaw/imports">
+              </label>
+              <label>Import paths, one per line <textarea name="files" id="import-files" placeholder="Optional relative paths"></textarea></label>
+                </div>
+              </details>
+              <button>Create project</button>
+            </form>
+          </details>
+          <details id="mode-switch-box" class="project-section" hidden>
+            <summary>Advanced project controls</summary>
+            <form id="mode-switch-form">
+              <label>Switch execution mode
+                <select name="execution_mode" id="switch-execution-mode">
+                  <option value="supervised">Supervised (human approval per stage)</option>
+                  <option value="autonomous">Autonomous (policy-validated; revalidates pending)</option>
+                </select>
+              </label>
+              <label>Declared operator <input name="reviewer" maxlength="100" required placeholder="e.g. BKANBER"></label>
+              <button type="submit">Apply execution mode</button>
+            </form>
+            <p id="test-spec-status" class="caption"></p>
+            <form id="test-spec-form">
+              <label>Bind independent unittest specification
+                <textarea name="test_spec" maxlength="32768" required placeholder="import unittest&#10;..."></textarea>
+              </label>
+              <label>Declared operator <input name="reviewer" maxlength="100" required placeholder="e.g. BKANBER"></label>
+              <button type="submit" class="secondary">Bind independent test spec</button>
+            </form>
+            <p id="role-models-status" class="caption"></p>
+            <form id="role-model-form">
+              <label>Role-specific local model
+                <select name="role">
+                  <option value="requirements">Requirements Engineer</option>
+                  <option value="architect">Software Architect</option>
+                  <option value="developer">Developer</option>
+                  <option value="qa">QA Engineer</option>
+                  <option value="security">Security Reviewer</option>
+                  <option value="devops">DevOps Engineer</option>
+                  <option value="documentation">Documentation Agent</option>
+                </select>
+              </label>
+              <label>Installed local model <select name="model" id="role-model-select"></select></label>
+              <label>Declared operator <input name="reviewer" maxlength="100" required placeholder="e.g. BKANBER"></label>
+              <button type="submit" class="secondary">Set role model</button>
+            </form>
+            <p id="continue-status" class="caption"></p>
+            <form id="continue-form" hidden>
+              <label>Continue from verified checkpoint (new revision ID)
+                <input name="new_project" required pattern="[a-z0-9][a-z0-9\-]{0,45}" placeholder="e.g. project-rev2">
+              </label>
+              <label>Model for new revision <select name="model" id="continue-model-select"></select></label>
+              <label>Declared operator <input name="reviewer" maxlength="100" required placeholder="e.g. BKANBER"></label>
+              <button type="submit" class="secondary">Create continuation revision</button>
+            </form>
+          </details>
+        </div>
+      </aside>
+      <section class="card full" id="workflow" hidden>
+        <div class="section-head">
+          <h2>Workflow</h2>
+          <span id="project-state" class="caption"></span>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="SDLC workflow table">
+          <table>
+            <colgroup><col class="stage-col"><col class="state-col"><col class="policy-col"><col class="turns-col"><col class="notes-col"><col class="handoff-col"></colgroup>
+            <thead>
+              <tr><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Approval / Policy</th><th scope="col">Turns / Repairs</th><th scope="col">Validation / Notes</th><th scope="col">Handoff</th></tr>
+            </thead>
+            <tbody id="jobs"></tbody>
+          </table>
+        </div>
+        <dialog id="handoff">
+          <form method="dialog"><button class="secondary">Close</button></form>
+          <h3 id="handoff-title">Handoff</h3>
+          <div id="validation-section" hidden>
+            <h4>Policy validation &amp; specialist cross-review</h4>
+            <pre id="validation-view"></pre>
+          </div>
+          <pre id="packet"></pre>
+          <div id="diff-section" hidden>
+            <h4>Code changes vs intake baseline</h4>
+            <pre id="diff-view"></pre>
+          </div>
+          <label id="preview-label" hidden>Preview a generated file <select id="preview-files"></select></label>
+          <pre id="preview" hidden></pre>
+          <div id="verifications-section" hidden>
+            <h4>Independent sandbox test results</h4>
+            <div id="verifications-list"></div>
+          </div>
+          <form id="review" hidden>
+            <label>Declared reviewer <input name="reviewer" maxlength="100" required></label>
+            <label id="evidence-label" hidden>Independent verification SHA-256 <input name="evidence_sha256" id="evidence-input" pattern="[a-f0-9]{64}"></label>
+            <button>Approve exact SHA-256</button>
+          </form>
+          <button id="package" hidden>Download project deliverable</button>
+        </dialog>
+      </section>
+      <section class="card full" id="history" hidden>
+        <h2>Execution history</h2>
+        <ol id="events"></ol>
+      </section>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

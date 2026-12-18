@@ -1,0 +1,10 @@
+# ASRLab Studio Python Dependencies
+# Core controller, worker, local dashboard, and Endurance Monitor use Python 3.10+ stdlib only.
+# The Cloudflare Access Remote Gateway (`orchestrator/remote_gateway.py`) and its test suite
+# require RS256 JWT + RSA JWK cryptographic verification via PyJWT and cryptography.
+#
+# Ubuntu 22.04+ apt equivalent:
+#   sudo apt-get install -y python3-jwt python3-cryptography
+
+PyJWT>=2.3.0
+cryptography>=3.4.8

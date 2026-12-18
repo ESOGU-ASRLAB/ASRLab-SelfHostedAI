@@ -1,0 +1,24 @@
+[Unit]
+Description=ASRLab Studio secure read-only Cloudflare Access remote gateway (127.0.0.1:19010)
+After=network-online.target asrlab-native-worker.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ASRLab-AI-SDLC-Ubuntu
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -B -m orchestrator.remote_gateway --config %h/ASRLab-AI-SDLC-Ubuntu/configs/remote_gateway.json
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=100
+NoNewPrivileges=yes
+UMask=0077
+MemoryMax=128M
+CPUQuota=25%
+TasksMax=32
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

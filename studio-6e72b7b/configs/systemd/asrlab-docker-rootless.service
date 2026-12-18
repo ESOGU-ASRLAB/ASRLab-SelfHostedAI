@@ -1,0 +1,23 @@
+[Unit]
+Description=ASRLab rootless Docker Engine
+
+[Service]
+Environment=PATH=%h/.local/share/asrlab-docker/bin:/usr/sbin:/usr/bin:/bin
+Environment=XDG_RUNTIME_DIR=%t
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR=%t/asrlab-docker/rootlesskit
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=true
+ExecStart=%h/.local/share/asrlab-docker/bin/dockerd-rootless.sh --host=unix://%t/asrlab-docker/docker.sock --config-file=/dev/null --data-root=%h/.local/share/asrlab-docker/data --exec-root=%h/.local/share/asrlab-docker/exec --pidfile=%t/asrlab-docker/dockerd.pid --exec-opt native.cgroupdriver=systemd
+RuntimeDirectory=asrlab-docker
+RuntimeDirectoryMode=0700
+Delegate=yes
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Run as the Ollama service user before starting the service.
+set -eu
+uuid=$1
+mount_dir=/srv/asrlab-data
+models=$mount_dir/ollama/models
+expected=$(/usr/bin/readlink -e -- "/dev/disk/by-uuid/$uuid")
+actual=$(/usr/bin/findmnt -rn -M "$mount_dir" -t ext4 -o SOURCE)
+if [ "$expected" != "$actual" ] || [ "$(/usr/bin/findmnt -rn -M "$mount_dir" -o FSROOT)" != / ]; then
+    printf '%s\n' 'The ASRLab data mount does not match the approved ext4 filesystem.' >&2
+    exit 1
+fi
+
+mount_device=$(/usr/bin/findmnt -rn -M "$mount_dir" -o MAJ:MIN)
+models_device=$(/usr/bin/findmnt -rn -T "$models" -o MAJ:MIN)
+if [ "$models_device" != "$mount_device" ] ||
+    [ "$(/usr/bin/realpath -e -- "$models")" != "$models" ] ||
+    ! test -w "$models"; then
+    printf '%s\n' 'The Ollama model directory is unavailable, redirected or unwritable.' >&2
+    exit 1
+fi

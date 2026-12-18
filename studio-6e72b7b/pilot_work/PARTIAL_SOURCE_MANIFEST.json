@@ -1,0 +1,22 @@
+{
+  "DATABASE_SCHEMA.sql": {
+    "bytes": 881,
+    "origin": "Approved architecture attachment",
+    "sha256": "5dd1151be6e01437890180c5b8b39200bbdbad51d06a1774c854f6f055881fca"
+  },
+  "database.py": {
+    "bytes": 1419,
+    "origin": "Nemotron, structurally valid and unexecuted",
+    "sha256": "64df33ca8438eb64fb7d286eb914856ff0a00540e20900bb49fe4c736ff4b381"
+  },
+  "equipment.py": {
+    "bytes": 5423,
+    "origin": "Nemotron, structurally valid and unexecuted",
+    "sha256": "29d8f9181a413123e4ef7f85ce1dd725fc7df6673cc10b7597188ffd2fc6ae2e"
+  },
+  "validation.py": {
+    "bytes": 2449,
+    "origin": "Nemotron, structurally valid and unexecuted",
+    "sha256": "df85e88a406b97f6de6b612634f2a3de15169c8f3fba15d3a48f85e911ec354a"
+  }
+}

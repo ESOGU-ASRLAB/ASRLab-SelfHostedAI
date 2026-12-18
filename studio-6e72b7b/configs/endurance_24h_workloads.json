@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "description": "Bounded 24-hour ASRLab autonomous SDLC endurance workload schedule (6 synthetic self-contained projects across active and idle windows).",
+  "defaults": {
+    "model": "qwen4:35b-a3b-q4_K_M",
+    "orchestration_mode": "deterministic",
+    "execution_mode": "autonomous"
+  },
+  "safety_thresholds": {
+    "min_root_free_gib_for_dispatch": 15.25,
+    "min_model_storage_free_gib": 10.0,
+    "min_ram_available_gib": 2.0,
+    "max_cpu_temp_c_for_dispatch": 88.0,
+    "resume_cpu_temp_c": 78.0,
+    "max_gpu_temp_c_for_dispatch": 83.0,
+    "resume_gpu_temp_c": 75.0,
+    "max_nvme_temp_c_for_dispatch": 75.0,
+    "resume_nvme_temp_c": 68.0,
+    "min_remaining_minutes_for_dispatch": 60.0
+  },
+  "workloads": [
+    {
+      "suffix": "01-metadata",
+      "offset_minutes": 3,
+      "kind": "new_project",
+      "title": "Research Metadata Manager",
+      "brief": "Create an offline Python CLI application for managing research experiment metadata records stored in a local JSON file. Support creating, listing, filtering by tag, updating, and deleting metadata entries. Each entry must have a unique string ID, title, author, and list of tags. Reject duplicate IDs, empty required fields, and missing records gracefully with clear errors and non-zero exit codes. Persist data reliably across runs using only the Python standard library. Include unit tests and a README with usage instructions. No external network access or dependencies.",
+      "task": "Implement the complete offline Research Metadata Manager CLI with JSON persistence, tag filtering, input validation, unit tests, and README."
+    },
+    {
+      "suffix": "02-summarizer",
+      "offset_minutes": 240,
+      "kind": "new_project",
+      "title": "Experiment Results Summarizer",
+      "brief": "Create an offline Python CLI utility that reads synthetic experiment run results from a local CSV file with columns run_id, group, score, and duration_sec and outputs a structured summary in JSON or plain text. Compute per-group and overall count, mean, minimum, and maximum for score and duration_sec. Validate missing columns, malformed numeric rows, and empty files gracefully with clear errors and non-zero exit codes. Use only the Python standard library. Include unit tests and a README with usage instructions. No external network access or dependencies.",
+      "task": "Implement the complete offline Experiment Results Summarizer CLI for local CSV inputs with group aggregation, validation, unit tests, and README."
+    },
+    {
+      "suffix": "03-inventory",
+      "offset_minutes": 480,
+      "kind": "new_project",
+      "title": "Local Laboratory Inventory CLI",
+      "brief": "Create an offline Python CLI application for tracking synthetic laboratory supplies and equipment in a local JSON file. Support adding items, listing items, adjusting stock quantities (check-in and check-out), querying low-stock items below a threshold, and removing items. Each item must have a unique string SKU, name, non-negative integer quantity, and location. Reject duplicate SKUs, negative resulting stock, and unknown SKUs gracefully with clear errors and non-zero exit codes. Persist changes across runs using only the Python standard library. Include unit tests and a README with usage instructions. No external network access or dependencies.",
+      "task": "Implement the complete offline Local Laboratory Inventory CLI with JSON persistence, stock adjustments, low-stock queries, unit tests, and README."
+    },
+    {
+      "suffix": "04-stats",
+      "offset_minutes": 720,
+      "kind": "new_project",
+      "title": "Offline Dataset Statistics Utility",
+      "brief": "Create an offline Python CLI and library module that computes descriptive statistics for numeric columns in a local CSV file. Support count, mean, median, standard deviation, minimum, and maximum for specified or all numeric columns, outputting JSON or formatted text. Handle missing files, empty CSVs, non-numeric values, and unknown column names gracefully with clear error messages and non-zero exit codes. Use only the Python standard library. Include unit tests and a README with usage instructions. No external network access or dependencies.",
+      "task": "Implement the complete offline Dataset Statistics Utility for local CSV files with descriptive statistics, validation, unit tests, and README."
+    },
+    {
+      "suffix": "05-report",
+      "offset_minutes": 960,
+      "kind": "new_project",
+      "title": "Research Report Generator",
+      "brief": "Create an offline Python CLI tool that reads a local JSON file describing a synthetic research study (title, author, date, sections, and numeric metrics list) and generates a formatted Markdown summary report written to an output file or stdout. Validate required fields, handle missing or invalid JSON gracefully with non-zero exit codes, and include a summary table of metrics with calculated totals and averages. Use only the Python standard library. Include unit tests and a README with usage instructions. No external network access or dependencies.",
+      "task": "Implement the complete offline Research Report Generator CLI that validates local study JSON and produces a formatted Markdown report with metrics summary, unit tests, and README."
+    },
+    {
+      "suffix": "06-repair",
+      "offset_minutes": 1200,
+      "kind": "existing_repo_repair",
+      "title": "Synthetic Calibration Repository Bug Repair",
+      "brief": "Repair the existing offline Python repository containing calibrator.py and README.md. Preserve the existing module name calibrator.py and public function signatures: celsius_to_kelvin(celsius), normalize_readings(values), and summarize_readings(samples). Fix three known defects in calibrator.py: (1) celsius_to_kelvin must return round(celsius + 273.15, 4) and raise ValueError when celsius < -273.15; (2) normalize_readings must raise ValueError on empty input and return [0.0 for _ in values] when all input values are equal instead of raising ZeroDivisionError; (3) summarize_readings must include all samples (do not drop the final item), raise ValueError on empty input, and return a dictionary with exact keys count, min, max, and mean. Use only the Python standard library. Update README.md with verified usage instructions. No external network access or dependencies.",
+      "task": "Inspect the existing calibrator.py repository source and repair all three defects while preserving public function signatures.",
+      "synthetic_repo_files": {
+        "calibrator.py": "\"\"\"Synthetic offline sensor calibration utilities (contains intentional defects for endurance repair testing).\"\"\"\n\n\ndef celsius_to_kelvin(celsius: float) -> float:\n    \"\"\"Convert Celsius temperature to Kelvin.\"\"\"\n    # Defect 1: wrong offset sign and missing absolute-zero validation.\n    return round(float(celsius) - 273.15, 4)\n\n\ndef normalize_readings(values: list[float]) -> list[float]:\n    \"\"\"Min-max normalize numeric sensor readings into [0.0, 1.0].\"\"\"\n    # Defect 2: does not handle empty list or constant-value division by zero.\n    low = min(values)\n    high = max(values)\n    span = high - low\n    return [round((float(v) - low) / span, 6) for v in values]\n\n\ndef summarize_readings(samples: list[float]) -> dict[str, float | int]:\n    \"\"\"Return count, min, max, and mean for a non-empty list of numeric samples.\"\"\"\n    # Defect 3: drops the final sample and does not validate empty input cleanly.\n    subset = [float(x) for x in samples[:-1]]\n    return {\n        \"count\": len(subset),\n        \"min\": min(subset),\n        \"max\": max(subset),\n        \"mean\": round(sum(subset) / len(samples), 6),\n    }\n",
+        "README.md": "# Lab Calibrator (Synthetic Buggy Repository)\n\nOffline Python utility module `calibrator.py` exposing:\n- `celsius_to_kelvin(celsius)`: converts Celsius to Kelvin (`celsius + 273.15`, rejecting values below `-273.15`).\n- `normalize_readings(values)`: min-max normalizes a non-empty list of readings into `[0.0, 1.0]` (returning all `0.0` for constant inputs).\n- `summarize_readings(samples)`: computes `count`, `min`, `max`, and `mean` across all samples.\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,746 @@
+{
+  "architecture_sha256": "e4f4086b441d59683bff1dd003752d512c3248cd73e5d376699eadbf0ab6ccdf",
+  "contract_sha256": "9ff7fe71dd6cf84ecdf2c0b1951c17e803fc69416d733d8f710e8882fbec0d41",
+  "maximum_attempts": 4,
+  "maximum_targeted_repairs": 1,
+  "revision": "phase12-r1",
+  "tasks": [
+    {
+      "depends_on": [],
+      "id": "invalid",
+      "imports": [],
+      "kind": "class",
+      "path": "validation.py",
+      "requirements": [
+        "FR-002"
+      ],
+      "returns": "exception",
+      "rules": "Define the exception class with an empty body.",
+      "signature": "class Invalid(ValueError)",
+      "tables": [],
+      "test": "test_invalid"
+    },
+    {
+      "depends_on": [],
+      "id": "missing",
+      "imports": [],
+      "kind": "class",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-006",
+        "FR-008"
+      ],
+      "returns": "exception",
+      "rules": "Define the exception class with an empty body.",
+      "signature": "class Missing(LookupError)",
+      "tables": [],
+      "test": "test_missing"
+    },
+    {
+      "depends_on": [],
+      "id": "utc_now",
+      "imports": [
+        "from datetime import datetime, timezone"
+      ],
+      "kind": "function",
+      "path": "database.py",
+      "requirements": [
+        "FR-001",
+        "FR-005"
+      ],
+      "returns": "UTC ISO-8601 str ending Z",
+      "rules": "Use current UTC time with microsecond precision.",
+      "signature": "now()",
+      "tables": [],
+      "test": "test_utc_now"
+    },
+    {
+      "depends_on": [],
+      "id": "connect",
+      "imports": [
+        "import sqlite3"
+      ],
+      "kind": "function",
+      "path": "database.py",
+      "requirements": [
+        "FR-011",
+        "NFR-003"
+      ],
+      "returns": "sqlite3.Connection with sqlite3.Row",
+      "rules": "path is str or Path. Caller closes. Enable FK and synchronous FULL on each connection. This function does not create schema.",
+      "signature": "connect(path)",
+      "tables": [],
+      "test": "test_connect"
+    },
+    {
+      "depends_on": [
+        "connect"
+      ],
+      "id": "initialize",
+      "imports": [
+        "from pathlib import Path",
+        "from contextlib import closing"
+      ],
+      "kind": "function",
+      "path": "database.py",
+      "requirements": [
+        "FR-011"
+      ],
+      "returns": "None",
+      "rules": "Initialize the approved DATABASE_SCHEMA.sql adjacent to __file__. Use WAL and an atomic initialization safe for repeat starts. Reject an existing partial schema. executescript commits an existing transaction, so account for that boundary. Close.",
+      "signature": "initialize(path)",
+      "tables": [
+        "equipment",
+        "maintenance"
+      ],
+      "test": "test_initialize"
+    },
+    {
+      "depends_on": [
+        "connect"
+      ],
+      "id": "backup",
+      "imports": [
+        "import sqlite3",
+        "from pathlib import Path",
+        "from contextlib import closing"
+      ],
+      "kind": "function",
+      "path": "database.py",
+      "requirements": [
+        "NFR-003"
+      ],
+      "returns": "None",
+      "rules": "Both args str or Path. Source must exist, destination must be new. Use source Connection.backup(target Connection); check destination integrity_check and foreign_key_check. Close both.",
+      "signature": "snapshot(path, destination)",
+      "tables": [],
+      "test": "test_backup"
+    },
+    {
+      "depends_on": [
+        "backup"
+      ],
+      "id": "restore",
+      "imports": [
+        "from pathlib import Path"
+      ],
+      "kind": "function",
+      "path": "database.py",
+      "requirements": [
+        "NFR-003"
+      ],
+      "returns": "None",
+      "rules": "Both args str or Path. Restore to a distinct new path using the verified snapshot helper, rejecting a missing source or existing destination. Preserve source.",
+      "signature": "restore(snapshot_path, destination)",
+      "tables": [],
+      "test": "test_restore"
+    },
+    {
+      "depends_on": [
+        "invalid"
+      ],
+      "id": "state",
+      "imports": [],
+      "kind": "function",
+      "path": "validation.py",
+      "requirements": [
+        "FR-002",
+        "FR-007"
+      ],
+      "returns": "str",
+      "rules": "Accept only strings ACTIVE, MAINTENANCE, DECOMMISSIONED, else raise Invalid.",
+      "signature": "status(value)",
+      "tables": [],
+      "test": "test_state"
+    },
+    {
+      "depends_on": [
+        "state",
+        "invalid"
+      ],
+      "id": "equipment_input",
+      "imports": [],
+      "kind": "function",
+      "path": "validation.py",
+      "requirements": [
+        "FR-002",
+        "FR-005"
+      ],
+      "returns": "dict[str, str]",
+      "rules": "Strict dict. Reject unknown/nonstring values. Trim name 1..120, description maximum 2000 without altering ordinary text. Create preserves default ACTIVE, description empty. PATCH nonempty and only supplied fields returned.",
+      "signature": "equipment(body, partial=False)",
+      "tables": [],
+      "test": "test_equipment_input"
+    },
+    {
+      "depends_on": [
+        "invalid"
+      ],
+      "id": "maintenance_input",
+      "imports": [
+        "from datetime import date, datetime, timezone"
+      ],
+      "kind": "function",
+      "path": "validation.py",
+      "requirements": [
+        "FR-008"
+      ],
+      "returns": "dict[str, str]",
+      "rules": "Exact four keys maintenance_date, description, type, result. Strict YYYY-MM-DD, no future UTC dates. Trim nonempty strings with maxima 2000,120,1000.",
+      "signature": "maintenance(body)",
+      "tables": [],
+      "test": "test_maintenance_input"
+    },
+    {
+      "depends_on": [
+        "missing",
+        "connect"
+      ],
+      "id": "equipment_lookup",
+      "imports": [],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-003",
+        "FR-006",
+        "FR-008"
+      ],
+      "returns": "sqlite3.Row or raises Missing",
+      "rules": "db is open sqlite3.Connection, equipment_id int. Bind ID. Default excludes deleted_at IS NOT NULL; include_deleted True reads existing deleted rows. No transaction or connection ownership.",
+      "signature": "find(db, equipment_id, include_deleted=False)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_equipment_lookup"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "utc_now",
+        "equipment_input",
+        "equipment_lookup"
+      ],
+      "id": "register",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect, now",
+        "from validation import equipment"
+      ],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-001",
+        "FR-002"
+      ],
+      "returns": "equipment response dict",
+      "rules": "Normalize body. Bind INSERT in one transaction, set three timestamps to the same now(), let SQLite allocate id, return dict of row. Close.",
+      "signature": "create(path, body)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_register"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "equipment_lookup"
+      ],
+      "id": "equipment_get",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect"
+      ],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-003"
+      ],
+      "returns": "equipment response dict",
+      "rules": "Close read connection. Convert nondeleted find result into dict. Missing propagates.",
+      "signature": "get(path, equipment_id)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_equipment_get"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "utc_now",
+        "equipment_input",
+        "equipment_lookup"
+      ],
+      "id": "equipment_patch",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect, now",
+        "from validation import equipment"
+      ],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-005",
+        "FR-007"
+      ],
+      "returns": "equipment response dict",
+      "rules": "Validate partial body before transaction; BEGIN IMMEDIATE for find then update. Preserve created_at and ID. On real mutation set updated_at and set status_changed_at only when changed. Use fixed SQL and bind all values. Roll back on failure.",
+      "signature": "update(path, equipment_id, body)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_equipment_patch"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "utc_now",
+        "equipment_lookup",
+        "invalid"
+      ],
+      "id": "equipment_delete",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect, now",
+        "from validation import Invalid"
+      ],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-006"
+      ],
+      "returns": "None",
+      "rules": "Only confirm is True proceeds. BEGIN IMMEDIATE; use find then set deleted_at only. Use bound SQL, preserve operational status and history, close connection.",
+      "signature": "delete(path, equipment_id, confirm)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_equipment_delete"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "state"
+      ],
+      "id": "search",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect",
+        "from validation import status"
+      ],
+      "kind": "function",
+      "path": "equipment.py",
+      "requirements": [
+        "FR-003",
+        "FR-004"
+      ],
+      "returns": "list[equipment response dict]",
+      "rules": "Close read connection. Filter deleted_at IS NULL, bind optional exact status. Unicode str.casefold literal search on (name OR description) in Python, including % and _. Descending ID; include DECOMMISSIONED if unfiltered.",
+      "signature": "listing(path, q='', state=None)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_search"
+    },
+    {
+      "depends_on": [
+        "connect"
+      ],
+      "id": "history_rows",
+      "imports": [],
+      "kind": "function",
+      "path": "history.py",
+      "requirements": [
+        "FR-008"
+      ],
+      "returns": "list[maintenance response dict]",
+      "rules": "Use existing connection; bind equipment_id and return rows as dicts. ORDER BY maintenance_date ASC, id ASC. Caller owns transaction and connection.",
+      "signature": "maintenance_rows(db, equipment_id)",
+      "tables": [
+        "maintenance"
+      ],
+      "test": "test_history_rows"
+    },
+    {
+      "depends_on": [
+        "connect"
+      ],
+      "id": "history_insert",
+      "imports": [],
+      "kind": "function",
+      "path": "history.py",
+      "requirements": [
+        "FR-008"
+      ],
+      "returns": "maintenance response dict",
+      "rules": "Caller owns transaction. Insert bound validated fields with exact column names and return the freshly inserted row as a dict. Let SQLite errors propagate.",
+      "signature": "insert_maintenance(db, equipment_id, body, created_at)",
+      "tables": [
+        "maintenance"
+      ],
+      "test": "test_history_insert"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "equipment_lookup",
+        "history_rows"
+      ],
+      "id": "history_read",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect",
+        "from equipment import find"
+      ],
+      "kind": "function",
+      "path": "history.py",
+      "requirements": [
+        "FR-006",
+        "FR-008"
+      ],
+      "returns": "list[maintenance response dict]",
+      "rules": "Check ID using find(include_deleted=True) to distinguish a missing ID from empty history. Read both in one transaction, return sorted history, close connection.",
+      "signature": "list_history(path, equipment_id)",
+      "tables": [
+        "equipment",
+        "maintenance"
+      ],
+      "test": "test_history_read"
+    },
+    {
+      "depends_on": [
+        "connect",
+        "equipment_lookup",
+        "history_insert",
+        "maintenance_input",
+        "utc_now"
+      ],
+      "id": "history_append",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect, now",
+        "from equipment import find",
+        "from validation import maintenance"
+      ],
+      "kind": "function",
+      "path": "history.py",
+      "requirements": [
+        "FR-006",
+        "FR-008"
+      ],
+      "returns": "maintenance response dict",
+      "rules": "Validate input; BEGIN IMMEDIATE before checking nondeleted equipment and insert. Only absence and deleted_at block maintenance. Commit on success, roll back on any failure, propagate Invalid/Missing, close.",
+      "signature": "add_history(path, equipment_id, body)",
+      "tables": [
+        "equipment",
+        "maintenance"
+      ],
+      "test": "test_history_append"
+    },
+    {
+      "depends_on": [],
+      "id": "export_cell",
+      "imports": [
+        "import unicodedata"
+      ],
+      "kind": "function",
+      "path": "inventory.py",
+      "requirements": [
+        "FR-009"
+      ],
+      "returns": "str",
+      "rules": "Preserve ordinary str. Prefix an apostrophe for leading tab/CR/LF or leading ASCII = + - @ after NFKC normalization and whitespace trimming; preserve original payload.",
+      "signature": "csv_text(text)",
+      "tables": [],
+      "test": "test_export_cell"
+    },
+    {
+      "depends_on": [
+        "search",
+        "export_cell"
+      ],
+      "id": "csv_export",
+      "imports": [
+        "import csv",
+        "import io",
+        "from equipment import listing"
+      ],
+      "kind": "function",
+      "path": "inventory.py",
+      "requirements": [
+        "FR-009"
+      ],
+      "returns": "UTF-8 bytes",
+      "rules": "csv.writer with four columns id,name,description,status, quote fields and apply csv_text to name and description only. Omit deleted through listing.",
+      "signature": "export(path)",
+      "tables": [],
+      "test": "test_csv_export"
+    },
+    {
+      "depends_on": [
+        "connect"
+      ],
+      "id": "statistics",
+      "imports": [
+        "from contextlib import closing",
+        "from database import connect"
+      ],
+      "kind": "function",
+      "path": "inventory.py",
+      "requirements": [
+        "FR-010"
+      ],
+      "returns": "statistics response dict",
+      "rules": "Count all nondeleted entries, report zero for absent enum members; maintenance_count is number in MAINTENANCE. Fixed SQL.",
+      "signature": "stats(path)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_statistics"
+    },
+    {
+      "depends_on": [],
+      "id": "responses",
+      "imports": [
+        "import json"
+      ],
+      "kind": "function",
+      "path": "http_routes.py",
+      "requirements": [
+        "FR-012"
+      ],
+      "returns": "tuple[int, str, bytes]",
+      "rules": "Return status, JSON UTF-8 content type, and UTF-8 JSON bytes. Preserve Unicode.",
+      "signature": "response(code, value)",
+      "tables": [],
+      "test": "test_responses"
+    },
+    {
+      "depends_on": [
+        "register",
+        "search",
+        "csv_export",
+        "statistics",
+        "responses"
+      ],
+      "id": "route_inventory",
+      "imports": [
+        "from equipment import create, listing",
+        "from inventory import export, stats"
+      ],
+      "kind": "function",
+      "path": "http_routes.py",
+      "requirements": [
+        "FR-001",
+        "FR-003",
+        "FR-004",
+        "FR-009",
+        "FR-010"
+      ],
+      "returns": "HTTP response tuple or None",
+      "rules": "Handle exact collection/create/export/dashboard paths. query is mapping of q, status strings; return None for unmatched route; invalid fields propagate.",
+      "signature": "inventory_route(path, method, route, query, body)",
+      "tables": [
+        "equipment"
+      ],
+      "test": "test_route_inventory"
+    },
+    {
+      "depends_on": [
+        "equipment_get",
+        "equipment_patch",
+        "equipment_delete",
+        "history_read",
+        "history_append",
+        "responses",
+        "invalid"
+      ],
+      "id": "route_item",
+      "imports": [
+        "import re",
+        "from equipment import get, update, delete",
+        "from history import list_history, add_history",
+        "from validation import Invalid"
+      ],
+      "kind": "function",
+      "path": "http_routes.py",
+      "requirements": [
+        "FR-005",
+        "FR-006",
+        "FR-008"
+      ],
+      "returns": "HTTP response tuple or None",
+      "rules": "Numeric positive IDs only. Exact item and maintenance routes. DELETE body must equal exactly one key confirm whose value is True (identity, not equality). DELETE success (204, '', b''). Status 200/201/204, propagate Invalid/Missing, None unmatched.",
+      "signature": "item_route(path, method, route, body)",
+      "tables": [],
+      "test": "test_route_item"
+    },
+    {
+      "depends_on": [
+        "route_inventory",
+        "route_item",
+        "responses",
+        "invalid",
+        "missing"
+      ],
+      "id": "dispatch",
+      "imports": [
+        "from urllib.parse import urlsplit, parse_qs",
+        "from validation import Invalid",
+        "from equipment import Missing"
+      ],
+      "kind": "function",
+      "path": "http_routes.py",
+      "requirements": [
+        "FR-012",
+        "NFR-002"
+      ],
+      "returns": "HTTP response tuple",
+      "rules": "Parse URL, dispatch exact routes before item URLs. Convert Invalid to 400, Missing or unmatched to 404 using a stable error code/message/fields envelope. Propagate unexpected exceptions.",
+      "signature": "dispatch(path, method, target, body)",
+      "tables": [],
+      "test": "test_dispatch"
+    },
+    {
+      "depends_on": [],
+      "id": "request_scope",
+      "imports": [],
+      "kind": "function",
+      "path": "http_api.py",
+      "requirements": [
+        "NFR-002"
+      ],
+      "returns": "bool",
+      "rules": "headers maps canonical names. Require exact configured loopback Host, any Origin same http scheme and host, reject Sec-Fetch-Site cross-site on mutations.",
+      "signature": "request_allowed(headers, expected_host, method)",
+      "tables": [],
+      "test": "test_request_scope"
+    },
+    {
+      "depends_on": [
+        "invalid"
+      ],
+      "id": "request_body",
+      "imports": [
+        "import json",
+        "from validation import Invalid"
+      ],
+      "kind": "function",
+      "path": "http_api.py",
+      "requirements": [
+        "FR-002",
+        "NFR-002"
+      ],
+      "returns": "dict",
+      "rules": "Accept only JSON (optional charset), exact decimal Content-Length in 1..16384, no transfer encoding, bounded read, reject malformed JSON, duplicate keys and nonobjects via Invalid.",
+      "signature": "read_json(headers, stream)",
+      "tables": [],
+      "test": "test_request_body"
+    },
+    {
+      "depends_on": [
+        "dispatch",
+        "request_scope",
+        "request_body",
+        "responses",
+        "invalid"
+      ],
+      "id": "http_server",
+      "imports": [
+        "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer",
+        "from pathlib import Path",
+        "import logging",
+        "from http_routes import dispatch, response",
+        "from validation import Invalid"
+      ],
+      "kind": "function",
+      "path": "http_api.py",
+      "requirements": [
+        "FR-012",
+        "NFR-002"
+      ],
+      "returns": "ThreadingHTTPServer",
+      "rules": "Return server without serving. Guard Host/Origin first. Static allowlist index.html, style.css, app.js beside module under static. No CORS. Route mutations with read_json, generic error envelope, no raw URL/body logs, add CSP/nosniff, content length. Capture actual socket port for port 0.",
+      "signature": "make_server(path, host='127.0.0.1', port=8080, public_host=None)",
+      "tables": [],
+      "test": "test_http_server"
+    },
+    {
+      "depends_on": [
+        "initialize",
+        "backup",
+        "restore",
+        "http_server"
+      ],
+      "id": "entry",
+      "imports": [
+        "import argparse",
+        "from database import initialize, snapshot, restore",
+        "from http_api import make_server"
+      ],
+      "kind": "function",
+      "path": "app.py",
+      "requirements": [
+        "FR-011",
+        "NFR-002",
+        "NFR-003"
+      ],
+      "returns": "None",
+      "rules": "Parse --db and --port; optional backup/restore commands. Normal server loopback, separate explicit --container mode for isolated container. Ensure server closes. The controller supplies the __main__ entrypoint.",
+      "signature": "main(argv=None)",
+      "tables": [],
+      "test": "test_entry"
+    },
+    {
+      "depends_on": [],
+      "id": "ui_html",
+      "imports": [],
+      "kind": "html",
+      "path": "static/index.html",
+      "requirements": [
+        "NFR-004"
+      ],
+      "returns": "UTF-8 HTML",
+      "rules": "Accessible labeled form equipment-form, search-form, feedback, rows, history, maintenance-form, link export. Local style.css and app.js, no inline script, external URLs or inline handlers.",
+      "signature": "HTML",
+      "tables": [],
+      "test": "test_ui_html"
+    },
+    {
+      "depends_on": [
+        "ui_html"
+      ],
+      "id": "ui_style",
+      "imports": [],
+      "kind": "css",
+      "path": "static/style.css",
+      "requirements": [
+        "NFR-004"
+      ],
+      "returns": "UTF-8 CSS",
+      "rules": "Responsive accessible styles, focus-visible, system fonts, only local CSS, no imports or url().",
+      "signature": "CSS",
+      "tables": [],
+      "test": "test_ui_style"
+    },
+    {
+      "depends_on": [
+        "ui_html",
+        "dispatch"
+      ],
+      "id": "ui_script",
+      "imports": [],
+      "kind": "js",
+      "path": "static/app.js",
+      "requirements": [
+        "FR-005",
+        "FR-008",
+        "NFR-004"
+      ],
+      "returns": "UTF-8 JS",
+      "rules": "Use local REST. Use textContent and DOM elements for rendering. Provide CRUD and maintenance history form, search and export, and accessible status. Dispatch inventory-rendered event after list render.",
+      "signature": "JavaScript",
+      "tables": [],
+      "test": "test_ui_script"
+    }
+  ]
+}

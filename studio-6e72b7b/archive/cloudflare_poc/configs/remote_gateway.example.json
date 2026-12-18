@@ -1,0 +1,48 @@
+{
+  "bind_host": "127.0.0.1",
+  "bind_port": 19010,
+  "allowed_hosts": [
+    "studio.example.com"
+  ],
+  "allowed_origin": "https://studio.example.com",
+  "cloudflare_access": {
+    "team_domain": "https://your-team.cloudflareaccess.com",
+    "jwks_url": "https://your-team.cloudflareaccess.com/cdn-cgi/access/certs",
+    "expected_issuer": "https://your-team.cloudflareaccess.com",
+    "expected_audience": "REPLACE_WITH_YOUR_64_CHAR_CLOUDFLARE_ACCESS_AUD_TAG",
+    "required_token_type": "app",
+    "allowed_algorithms": [
+      "RS256"
+    ],
+    "clock_skew_seconds": 30,
+    "jwks_cache_ttl_seconds": 600,
+    "jwks_refresh_cooldown_seconds": 30,
+    "jwks_fetch_timeout_seconds": 6,
+    "require_email": true,
+    "allowed_emails": []
+  },
+  "mode": "read_only",
+  "session": {
+    "cookie_name": "asrlab_gw_sid",
+    "idle_timeout_seconds": 1800,
+    "max_lifetime_seconds": 28800,
+    "max_sessions": 128
+  },
+  "limits": {
+    "max_request_line_bytes": 2048,
+    "max_headers_count": 64,
+    "max_headers_bytes": 16384,
+    "max_body_bytes": 16384,
+    "max_artifact_file_bytes": 49152,
+    "max_package_bytes": 20971520,
+    "max_concurrent_requests": 24,
+    "socket_timeout_seconds": 5,
+    "rate_limit_window_seconds": 60,
+    "rate_limit_max_requests": 180
+  },
+  "audit_log": {
+    "path": "/srv/asrlab-data/remote-gateway/audit.jsonl",
+    "max_bytes": 5242880,
+    "backup_count": 3
+  }
+}

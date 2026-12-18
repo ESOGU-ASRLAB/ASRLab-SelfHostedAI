@@ -1,0 +1,70 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": "<GENERATED_LOCALLY>",
+      "allowTailscale": false
+    },
+    "tailscale": { "mode": "off" },
+    "trustedProxies": [],
+    "controlUi": { "enabled": false, "allowedOrigins": [] },
+    "terminal": { "enabled": false },
+    "uploads": { "enabled": false },
+    "cliAgents": { "enabled": false },
+    "openclawId": { "enabled": false },
+    "nodes": { "pairing": { "autoApproveLocal": false, "sshVerify": false } }
+  },
+  "models": {
+    "mode": "replace",
+    "providers": {
+      "ollama": {
+        "baseUrl": "http://127.0.0.1:11434",
+        "api": "ollama",
+        "apiKey": "ollama-local",
+        "timeoutSeconds": 300,
+        "models": [
+          {
+            "id": "nemotron-3.5-lightning:30b-a3b-q4_K_M",
+            "name": "Nemotron 3.5 Lightning Q4_K_M",
+            "reasoning": true,
+            "input": ["text"],
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+            "contextWindow": 16384,
+            "contextTokens": 16384,
+            "maxTokens": 2048,
+            "params": { "num_ctx": 16384, "num_predict": 2048 }
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "workspace": "<ISOLATED_WORKSPACE>",
+      "model": { "primary": "ollama/nemotron-3.5-lightning:30b-a3b-q4_K_M", "fallbacks": [] },
+      "models": { "ollama/nemotron-3.5-lightning:30b-a3b-q4_K_M": {} },
+      "maxConcurrent": 1,
+      "timeoutSeconds": 300,
+      "skipBootstrap": true,
+      "thinkingDefault": "off"
+    }
+  },
+  "tools": {
+    "deny": ["*"],
+    "elevated": { "enabled": false },
+    "exec": { "security": "deny" },
+    "fs": { "workspaceOnly": true }
+  },
+  "channels": {},
+  "cron": { "enabled": false },
+  "browser": { "enabled": false },
+  "hooks": { "enabled": false, "internal": { "enabled": false } },
+  "discovery": { "mdns": { "mode": "off" } },
+  "memory": { "search": { "enabled": false, "rememberAcrossConversations": false } },
+  "skills": { "allowBundled": [], "load": { "watch": false } },
+  "plugins": { "allow": ["ollama"], "slots": { "memory": "none" }, "entries": { "ollama": { "enabled": true } } },
+  "update": { "checkOnStart": false, "auto": { "enabled": false } }
+}

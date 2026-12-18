@@ -1,0 +1,1667 @@
+/* ==========================================================================
+   ASRLab Studio — SAP R/3 Dark Mode Enterprise Design System
+   Authentic SAP R/3 / SAP GUI steel-slate surfaces, crisp tabular ALV grids,
+   Tahoma/Arial/72 typography, and signature SAP Gold (#F0AB00) hover/focus.
+   Self-contained, zero external assets, strict CSP `default-src 'self'` safe.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* SAP R/3 Enterprise Typography (Local System Stack — Zero External Fonts) */
+  --font-sans: "72", "Tahoma", "Liberation Sans", "DejaVu Sans", "Segoe UI", Arial, Helvetica, sans-serif;
+  --font-display: "72", "Tahoma", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", ui-monospace, monospace;
+
+  /* SAP Quartz Dark — Neutral Graphite / Charcoal Surface Ramp */
+  --bg-canvas: #121417;
+  --bg-shell-top: #1b1e24;
+  --bg-shell-bot: #16191e;
+  --surface-1: #181b20;
+  --surface-head-top: #20242b;
+  --surface-head-bot: #1a1e24;
+  --surface-2: #14171c;
+  --surface-3: #22272f;
+  --surface-input: #101216;
+  --surface-viewport: #101317;
+
+  /* Whisper-Quiet Hairline Neutral Borders (Eliminates Cage/Box Clutter) */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.19);
+  --border-grid: rgba(255, 255, 255, 0.065);
+  --bevel-top: rgba(255, 255, 255, 0.045);
+
+  /* Ink Hierarchy */
+  --text-primary: #eef1f5;
+  --text-secondary: #b4bcc8;
+  --text-muted: #828b98;
+
+  /* Signature SAP R/3 Gold Hover & Selection Accent */
+  --sap-gold: #f0ab00;
+  --sap-gold-bright: #ffd454;
+  --sap-gold-top: #f6c232;
+  --sap-gold-bot: #d49000;
+  --sap-gold-ink: #131820;
+  --sap-gold-soft: rgba(240, 171, 0, 0.16);
+  --sap-gold-soft-strong: rgba(240, 171, 0, 0.24);
+  --sap-gold-border: rgba(240, 171, 0, 0.78);
+
+  /* SAP Corporate Steel-Blue Primary Accent */
+  --sap-blue: #4a9ce8;
+  --sap-blue-bright: #8cc4f7;
+  --sap-blue-top: #2c6094;
+  --sap-blue-bot: #1e4670;
+  --sap-blue-soft: rgba(74, 156, 232, 0.14);
+  --sap-blue-border: rgba(74, 156, 232, 0.42);
+
+  /* SAP ALV Traffic-Light Semantic Colors */
+  --ok: #47b881;
+  --ok-text: #86e2b4;
+  --ok-soft: rgba(71, 184, 129, 0.14);
+  --ok-border: rgba(71, 184, 129, 0.42);
+
+  --warn: #f0ab00;
+  --warn-text: #ffd666;
+  --warn-soft: rgba(240, 171, 0, 0.14);
+  --warn-border: rgba(240, 171, 0, 0.48);
+
+  --err: #e05252;
+  --err-text: #ff9c9c;
+  --err-soft: rgba(224, 82, 82, 0.15);
+  --err-border: rgba(224, 82, 82, 0.46);
+
+  --info: #939ee0;
+  --info-text: #c4cbf5;
+  --info-soft: rgba(147, 158, 224, 0.14);
+  --info-border: rgba(147, 158, 224, 0.38);
+
+  /* Crisp Engineered SAP R/3 Geometry */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+
+  --shadow-shell: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--bevel-top);
+  --shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 18px;
+  --space-6: 22px;
+
+  font: 13.5px/1.48 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  scrollbar-color: #363c46 #121417;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+}
+
+/* SAP Gold Keyboard Focus Ring */
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--sap-gold);
+  outline-offset: 1px;
+}
+
+/* ==========================================================================
+   SAP R/3 Top Application Toolbar / Shell Bar
+   ========================================================================== */
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: linear-gradient(180deg, var(--bg-shell-top) 0%, var(--bg-shell-bot) 100%);
+  border-top: 2px solid var(--sap-gold);
+  border-bottom: 1px solid var(--border-default);
+  box-shadow: var(--shadow-shell);
+}
+
+.masthead-inner {
+  width: 100%;
+  max-width: 1420px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: 5px clamp(14px, 2.2vw, 24px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.masthead-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.masthead-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+  padding: 2px 6px 2px 2px;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.brand:hover {
+  background: var(--sap-gold-soft);
+}
+
+.brand:hover .brand-name,
+.brand:hover .brand-sub {
+  color: var(--sap-gold-bright);
+}
+
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: contain;
+  display: block;
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 1px;
+  box-shadow: 0 0 0 1px var(--sap-gold-border), 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+
+.brand-name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.brand-sub {
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: -3px;
+}
+
+.nav-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-default);
+}
+
+/* SAP R/3 Tabstrip Navigation (Gold Hover + Gold Active Underline) */
+.studio-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.nav-icon {
+  opacity: 0.82;
+  flex: 0 0 auto;
+}
+
+.nav-tab:hover {
+  background: var(--sap-gold-soft);
+  border-color: var(--sap-gold-border);
+  color: var(--sap-gold-bright);
+}
+
+.nav-tab:hover .nav-icon {
+  color: var(--sap-gold-bright);
+  opacity: 1;
+}
+
+.nav-tab.active {
+  background: linear-gradient(180deg, #272c35 0%, #1f232b 100%);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.nav-tab.active:hover {
+  background: var(--sap-gold-soft-strong);
+  border-color: var(--sap-gold);
+  color: var(--sap-gold-bright);
+}
+
+.nav-tab.active .nav-icon {
+  color: var(--sap-gold);
+  opacity: 1;
+}
+
+.nav-tab.active::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -7px;
+  height: 3px;
+  background: var(--sap-gold);
+}
+
+.masthead-right .status {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.nav-btn {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 0.75rem;
+}
+
+/* ==========================================================================
+   Main Canvas & Transaction Header Band
+   ========================================================================== */
+
+main {
+  width: 100%;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: var(--space-5) clamp(14px, 2.2vw, 24px) 32px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6px 16px;
+  margin-bottom: var(--space-4);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.22rem, 1.8vw, 1.44rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.page-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+}
+
+h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sap-gold-bright);
+}
+
+.caption, .local {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* ==========================================================================
+   SAP R/3 Group Panels & Layout Grid
+   ========================================================================== */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.35fr) minmax(305px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.card {
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  scroll-margin-top: 70px;
+}
+
+.full { grid-column: 1 / -1; }
+
+/* Classic SAP R/3 Beveled Panel Header Strip */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4);
+  padding: 9px var(--space-4);
+  background: linear-gradient(180deg, var(--surface-head-top) 0%, var(--surface-head-bot) 100%);
+  border-bottom: 1px solid var(--border-default);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.section-head h2, .section-head h3 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-head h2::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  background: var(--sap-gold);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+
+.section-head > * { min-width: 0; }
+
+.section-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.telemetry-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.project-panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-4);
+  padding: 10px var(--space-4);
+  background: linear-gradient(180deg, var(--surface-head-top) 0%, var(--surface-head-bot) 100%);
+  border-bottom: 1px solid var(--border-default);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.project-panel > h2::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  background: var(--sap-gold);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+
+#project-state {
+  flex: 0 1 auto;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Virtual Office Module & SAP Operational Role Tiles
+   ========================================================================== */
+
+.office-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoom-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 1px;
+  gap: 1px;
+}
+
+.zoom-group button {
+  padding: 2px 8px;
+  min-width: 24px;
+  height: 23px;
+  font-size: 0.78rem;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-xs);
+}
+
+.zoom-group button:hover:not(:disabled) {
+  background: var(--sap-gold-soft-strong);
+  border-color: var(--sap-gold);
+  color: var(--sap-gold-bright);
+}
+
+#office-zoom {
+  min-width: 3.3em;
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+#office-fullscreen {
+  height: 27px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+}
+
+/* Active Telemetry Status Bar (SAP GUI Status Strip) */
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin-bottom: var(--space-3);
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hud strong {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hud em {
+  font-style: normal;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Virtual Office Viewport */
+.canvas-wrap {
+  background: var(--surface-viewport);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  overflow: auto;
+  max-width: 100%;
+  margin-bottom: var(--space-3);
+}
+
+#office-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.office-card:fullscreen, .office-card.expanded-office {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  overflow: auto;
+  background: var(--bg-canvas);
+}
+
+.office-card.expanded-office {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.office-card:fullscreen .canvas-wrap, .office-card.expanded-office .canvas-wrap {
+  flex: 1 0 18rem;
+}
+
+.office-card:fullscreen #office-canvas, .office-card.expanded-office #office-canvas {
+  max-width: none;
+  margin-inline: auto;
+}
+
+/* 8 Operational Agent Cards (Gold Hover Accent) */
+.office {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.desk {
+  position: relative;
+  min-width: 0;
+  min-height: 62px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  text-align: left;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.desk:hover {
+  background: var(--sap-gold-soft);
+  border-color: var(--sap-gold-border);
+  border-left-color: var(--sap-gold);
+}
+
+.desk:hover strong {
+  color: var(--sap-gold-bright);
+}
+
+.desk-meta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.desk strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+  transition: color 0.12s ease;
+}
+
+.desk small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.28;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp Operational LED Indicator */
+.avatar {
+  width: 8px;
+  height: 8px;
+  margin: 4px 0 0;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok-soft);
+}
+
+.desk[data-controller-driven="true"] {
+  border-left-color: var(--sap-blue);
+}
+.desk[data-controller-driven="true"] .avatar {
+  background: var(--sap-blue);
+  box-shadow: 0 0 0 2px var(--sap-blue-soft);
+}
+
+.desk[data-office-state="planning"],
+.desk[data-office-state="reading"],
+.desk[data-office-state="coding"],
+.desk[data-office-state="testing"],
+.desk[data-office-state="reviewing"],
+.desk[data-office-state="packaging"],
+.desk[data-office-state="documenting"] {
+  border-color: var(--sap-gold-border);
+  border-left-color: var(--sap-gold);
+  background: var(--sap-gold-soft);
+}
+
+.desk[data-office-state="waiting_for_approval"] {
+  border-left-color: var(--warn);
+}
+.desk[data-office-state="waiting_for_approval"] .avatar {
+  background: var(--warn);
+  box-shadow: 0 0 0 2px var(--warn-soft);
+}
+
+.desk[data-office-state="paused"] {
+  border-left-color: var(--info);
+}
+.desk[data-office-state="paused"] .avatar {
+  background: var(--info);
+  box-shadow: 0 0 0 2px var(--info-soft);
+}
+
+.desk[data-office-state="failed"] {
+  border-color: var(--err-border);
+  border-left-color: var(--err);
+  background: var(--err-soft);
+}
+.desk[data-office-state="failed"] .avatar {
+  background: var(--err);
+  box-shadow: 0 0 0 2px var(--err-soft);
+}
+
+.desk[data-office-state="unknown"] {
+  border-left-color: var(--border-default);
+}
+.desk[data-office-state="unknown"] .avatar {
+  background: var(--text-muted);
+  box-shadow: 0 0 0 2px rgba(130, 151, 176, 0.16);
+}
+
+.desk[data-state="executing"] .avatar,
+.desk[data-state="writing"] .avatar,
+.desk[data-state="researching"] .avatar,
+.desk[data-state="syncing"] .avatar {
+  background: var(--sap-gold);
+  box-shadow: 0 0 0 3px var(--sap-gold-soft);
+  animation: sap-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes sap-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(240, 171, 0, 0.22); }
+  50% { box-shadow: 0 0 0 5px rgba(240, 171, 0, 0.38); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Host Resources Strip (Balanced 3x2 SAP Metric Tiles) */
+.resources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: var(--space-3) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.resources > div {
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.resources > div:hover {
+  border-color: var(--sap-gold-border);
+  background: var(--sap-gold-soft);
+}
+
+.resources dt {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.resources dd {
+  color: var(--text-primary);
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.32;
+}
+
+/* ==========================================================================
+   SAP R/3 Dynpro Inputs, Dropdowns, Buttons & Collapsible Groups
+   ========================================================================== */
+
+form, .form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 6px 0;
+  min-width: 0;
+}
+
+.commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.commands:empty, #dev-mode-note:empty { margin: 0; }
+
+#dev-mode-note {
+  margin: 8px 0 0;
+  line-height: 1.42;
+}
+
+label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+input, select, textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font: 400 0.83rem/1.4 var(--font-sans);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+input:hover, select:hover, textarea:hover {
+  border-color: var(--sap-gold);
+  background: #14171c;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--sap-gold);
+  box-shadow: 0 0 0 2px rgba(240, 171, 0, 0.25), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-muted);
+}
+
+select {
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+/* Signature SAP R/3 Pushbuttons — Steel Blue / Slate at Rest, SAP Gold on Hover */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #487eb3;
+  background: linear-gradient(180deg, var(--sap-blue-top) 0%, var(--sap-blue-bot) 100%);
+  color: #f4f8fc;
+  font: 700 0.8rem/1.25 var(--font-sans);
+  cursor: pointer;
+  max-width: 100%;
+  box-shadow: var(--shadow-control);
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+button:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--sap-gold-top) 0%, var(--sap-gold-bot) 100%);
+  border-color: var(--sap-gold-bright);
+  color: var(--sap-gold-ink);
+  box-shadow: 0 0 0 1px rgba(240, 171, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+button:active:not(:disabled) {
+  background: linear-gradient(180deg, #c98800 0%, #e6a817 100%);
+  color: var(--sap-gold-ink);
+}
+
+button.secondary {
+  background: linear-gradient(180deg, #272c34 0%, #1f232a 100%);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--sap-gold-top) 0%, var(--sap-gold-bot) 100%);
+  border-color: var(--sap-gold-bright);
+  color: var(--sap-gold-ink);
+}
+
+button:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.selected-project {
+  margin: 7px 0 4px;
+  padding: 6px 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--sap-gold);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.79rem;
+  font-weight: 600;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 0.81rem;
+  font-weight: 700;
+  list-style-position: inside;
+  border-radius: var(--radius-xs);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+summary:hover {
+  color: var(--sap-gold-bright);
+}
+
+.project-section {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.project-section > summary {
+  margin: 0;
+  padding: 6px 6px;
+}
+
+.project-section > summary:hover {
+  background: var(--sap-gold-soft);
+  color: var(--sap-gold-bright);
+}
+
+.advanced-section {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 2px 10px 6px;
+}
+
+.advanced-section > summary {
+  margin: 0;
+  padding: 6px 2px;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.advanced-section > summary:hover {
+  color: var(--sap-gold-bright);
+}
+
+#mode-switch-box > summary {
+  color: var(--text-secondary);
+}
+
+#mode-switch-box > summary:hover {
+  background: var(--sap-gold-soft);
+  color: var(--sap-gold-bright);
+}
+
+/* ==========================================================================
+   SAP ALV Grid Data Tables & Status Cells
+   ========================================================================== */
+
+.table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+table {
+  width: 100%;
+  min-width: 46rem;
+  table-layout: fixed;
+  text-align: left;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-col { width: 16%; }
+.state-col { width: 13%; }
+.policy-col { width: 16%; }
+.turns-col { width: 15%; }
+.notes-col { width: 29%; }
+.handoff-col { width: 11%; }
+
+thead {
+  background: linear-gradient(180deg, var(--surface-head-top) 0%, var(--surface-head-bot) 100%);
+}
+
+thead th {
+  padding: 8px 10px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #aeb6c2;
+  border-bottom: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-grid);
+}
+
+thead th:last-child { border-right: 0; }
+
+tbody th, tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-grid);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: top;
+  font-size: 0.81rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+tbody th:last-child, tbody td:last-child { border-right: 0; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+tbody th {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.016);
+}
+
+/* Signature SAP ALV Golden-Yellow Row Hover */
+tbody tr {
+  transition: background-color 0.1s ease;
+}
+
+tbody tr:hover {
+  background: var(--sap-gold-soft);
+}
+
+tbody tr:hover th:first-child,
+tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--sap-gold);
+}
+
+tbody tr:hover th {
+  color: var(--sap-gold-bright);
+}
+
+td button {
+  padding: 4px 9px;
+  font-size: 0.75rem;
+}
+
+/* Compact SAP Status Chips */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background: var(--surface-3);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 700;
+  line-height: 1.38;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.status + .status {
+  margin: 4px 0 0;
+}
+
+.status.running {
+  color: var(--sap-blue-bright);
+  background: var(--sap-blue-soft);
+  border-color: var(--sap-blue-border);
+}
+
+.status.completed, .status.validated {
+  color: var(--ok-text);
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+}
+
+.status.queued, .status.reused {
+  color: var(--sap-blue-bright);
+  background: rgba(74, 156, 232, 0.11);
+  border-color: rgba(74, 156, 232, 0.34);
+}
+
+.status.paused {
+  color: var(--info-text);
+  background: var(--info-soft);
+  border-color: var(--info-border);
+}
+
+.status.waiting, .status.reconciliation {
+  color: var(--warn-text);
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.status.failed {
+  color: var(--err-text);
+  background: var(--err-soft);
+  border-color: var(--err-border);
+}
+
+.stage-notes > summary {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--sap-blue-bright);
+}
+
+.stage-notes > summary:hover {
+  color: var(--sap-gold-bright);
+}
+
+.stage-notes pre {
+  margin: 6px 0 0;
+}
+
+.stage-notes .historical {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  margin: 8px 0 4px;
+}
+
+.err-cell { color: var(--err-text); font-size: 0.8rem; }
+.ok-cell { color: var(--ok-text); font-weight: 700; font-size: 0.8rem; }
+
+.alert-box {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn-border);
+  border-left: 3px solid var(--sap-gold);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Execution History Console */
+#events {
+  max-height: 250px;
+  overflow: auto;
+  margin: 0;
+  padding: 9px 12px 9px 28px;
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.52;
+}
+
+#events li {
+  padding: 3px 4px;
+  border-bottom: 1px solid rgba(84, 114, 148, 0.12);
+}
+
+#events li:hover {
+  background: var(--sap-gold-soft);
+  color: var(--text-primary);
+}
+
+#events li:last-child { border-bottom: 0; }
+
+/* ==========================================================================
+   SAP Dialog Popups & Monospace Previews
+   ========================================================================== */
+
+dialog {
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--sap-gold);
+  border-radius: var(--radius-md);
+  width: min(820px, 95vw);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-modal);
+}
+
+dialog::backdrop {
+  background: rgba(6, 10, 16, 0.76);
+  backdrop-filter: blur(3px);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 36vh;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.48;
+  color: var(--text-primary);
+  background: var(--surface-input);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.ver-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--surface-2);
+}
+
+.ver-item p {
+  margin: 0 0 6px;
+  font-size: 0.79rem;
+  color: var(--text-primary);
+}
+
+#message {
+  min-height: 1.3rem;
+  margin: 12px 0 0;
+  color: var(--err-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Endurance Monitor View (SAP CCMS / Technical Monitoring Aesthetic)
+   ========================================================================== */
+
+.endurance-page-head {
+  margin-bottom: var(--space-4);
+}
+
+.inline-login-form {
+  max-width: 26rem;
+}
+
+.endurance-toolbar {
+  align-items: center;
+}
+
+.endurance-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.run-picker-label {
+  display: inline-block;
+  width: auto;
+  min-width: min(100%, 300px);
+}
+
+.run-picker-label select {
+  padding: 5px 9px;
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+.endurance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.endurance-actions button {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+}
+
+/* Progress & Metadata Panel */
+.endurance-progress-panel {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: var(--space-3);
+  display: grid;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-meta, .timestamps-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+}
+
+.progress-meta strong, .timestamps-strip strong {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.progress-meta em {
+  font-style: normal;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.progress-meta code, .timestamps-strip code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-primary);
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+}
+
+.progress-track {
+  width: 100%;
+  height: 9px;
+  background: var(--surface-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--sap-blue), var(--ok));
+  transition: width 0.4s ease;
+}
+
+.progress-fill.historical {
+  background: linear-gradient(90deg, #52637a, var(--info));
+}
+
+.endurance-active-hud {
+  margin-bottom: var(--space-3);
+}
+
+/* KPI Strip (SAP Monitoring Tiles with Gold Hover) */
+.end-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 10px;
+  margin: var(--space-3) 0 var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.end-kpis > div {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.end-kpis > div:hover {
+  border-color: var(--sap-gold-border);
+  border-top-color: var(--sap-gold);
+  background: var(--sap-gold-soft);
+}
+
+.end-kpis dt {
+  color: var(--text-muted);
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+.end-kpis dd {
+  margin: 5px 0 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.24;
+}
+
+.end-kpis small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.73rem;
+  margin-top: 4px;
+  font-weight: 400;
+  line-height: 1.32;
+}
+
+.end-kpis > div.kpi-ok { border-top-color: var(--ok); }
+.end-kpis > div.kpi-warn { border-top-color: var(--sap-gold); }
+.end-kpis > div.kpi-err { border-top-color: var(--err); }
+
+/* Telemetry Chart Cards */
+.end-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: var(--space-4) 0;
+}
+
+.chart-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-width: 0;
+  transition: border-color 0.12s ease;
+}
+
+.chart-card:hover {
+  border-color: var(--sap-gold-border);
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.chart-head h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 11px;
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.svg-chart {
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.svg-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.storage-dual-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Endurance Subsections & ALV Tables */
+.end-subsection {
+  margin-top: var(--space-5);
+  scroll-margin-top: 70px;
+}
+
+.end-subsection > h3 {
+  font-size: 0.88rem;
+  margin-bottom: 8px;
+}
+
+.end-subsection .section-head {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.end-subsection .section-head h3::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  background: var(--sap-gold);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+
+.end-table {
+  table-layout: auto;
+  min-width: 52rem;
+}
+
+.end-table thead th {
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.end-table tbody th, .end-table tbody td {
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  overflow-wrap: normal;
+}
+
+.end-table .status, .end-table button {
+  white-space: nowrap;
+}
+
+/* Stage Progress Indicators */
+.stage-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.stage-dot {
+  width: 10px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-default);
+  display: inline-block;
+}
+
+.stage-dot.ok { background: var(--ok); border-color: var(--ok); }
+.stage-dot.run { background: var(--sap-gold); border-color: var(--sap-gold); }
+.stage-dot.fail { background: var(--err); border-color: var(--err); }
+.stage-dot.pause { background: var(--info); border-color: var(--info); }
+
+/* Bottom Event Log + Final Report Cards */
+.end-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  align-items: start;
+}
+
+.end-bottom-grid .end-subsection {
+  margin-top: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.end-events-list {
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.end-events-list li {
+  padding: 3px 4px;
+}
+
+.end-events-list li:hover {
+  background: var(--sap-gold-soft);
+  color: var(--text-primary);
+}
+
+.end-events-list li + li {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.end-events-list strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+#end-report-status {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+#endurance-report-dialog pre {
+  max-height: 65vh;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 1080px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 920px) {
+  .end-charts-grid, .end-bottom-grid, .storage-dual-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .office, .resources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .masthead-inner {
+    padding: 6px 12px;
+  }
+  .nav-divider, .nav-tab.active::after {
+    display: none;
+  }
+  .run-picker-label {
+    width: 100%;
+  }
+  .card {
+    padding: 12px;
+  }
+  .section-head, .project-panel > h2 {
+    margin: -12px -12px 12px;
+    padding: 8px 12px;
+  }
+}

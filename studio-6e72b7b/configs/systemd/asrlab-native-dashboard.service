@@ -1,0 +1,20 @@
+[Unit]
+Description=ASRLab loopback management dashboard
+After=asrlab-native-worker.service
+
+[Service]
+WorkingDirectory=%h/ASRLab-AI-SDLC-Ubuntu
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -B -m orchestrator.native_dashboard
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=yes
+UMask=0077
+Restart=on-failure
+RestartSec=8
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

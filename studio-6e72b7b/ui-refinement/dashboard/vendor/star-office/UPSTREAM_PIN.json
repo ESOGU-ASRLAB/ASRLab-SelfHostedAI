@@ -1,0 +1,29 @@
+{
+  "repository": "https://github.com/ringhyacinth/Star-Office-UI",
+  "pinned_commit": "f29c107e9728a72f2635f10b4e8203b29b37221d",
+  "code_license": "MIT",
+  "artwork_license": "Non-commercial only (upstream Section 2) and LimeZu third-party free sprites (upstream Section 3)",
+  "artwork_decision": "Excluded all upstream raster art assets to avoid non-commercial and third-party redistribution restrictions; implemented original lightweight MIT-compatible Canvas/pixel-art sprites and office zones locally in dashboard/office.js.",
+  "vendored_files": {
+    "frontend/layout.js": {
+      "local_path": "dashboard/vendor/star-office/layout.js",
+      "bytes": 2516,
+      "sha256": "5f70b690a4f3a89948693e7b4f5c0457e691c508e4907e990edba14dbdb287de",
+      "license": "MIT"
+    },
+    "LICENSE": {
+      "local_path": "dashboard/vendor/star-office/LICENSE",
+      "bytes": 2244,
+      "sha256": "7607d66fc2057f703576926e53534758575a59abb5bad5d2be27a2dceaf2f8d4",
+      "license": "MIT / Upstream Notice"
+    }
+  },
+  "estimated_peak_disk_bytes": 131072,
+  "external_integrations_disabled": [
+    "remote_agent_join",
+    "visitor_mutations",
+    "memo_yesterday",
+    "asset_upload_and_image_generation",
+    "external_cdn_scripts_and_fonts"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "internal_reserve_bytes": 16106127360,
+  "external": {
+    "uuid": "F01A12D61A1299A4",
+    "filesystem": "ntfs3",
+    "mount_point": "/media/matisse/New Volume",
+    "archive_directory": "/media/matisse/New Volume/ASRLab-Archive"
+  },
+  "live_paths": {
+    "ollama": "/var/lib/ollama/models",
+    "openclaw": "~/.local/share/asrlab-openclaw",
+    "docker": "~/.local/share/asrlab-docker/data"
+  },
+  "backup_sources": {
+    "artifacts": [
+      "reports/SYSTEM_INVENTORY.json",
+      "reports/NEMOTRON_BENCHMARK.json",
+      "reports/OPENCLAW_BENCHMARK.json",
+      "reports/PHASE_00_SYSTEM_REPORT.md",
+      "reports/PHASE_01_NVIDIA_REPORT.md",
+      "reports/PHASE_02_OLLAMA_REPORT.md",
+      "reports/PHASE_03_NEMOTRON_REPORT.md",
+      "reports/PHASE_04_OPENCLAW_REPORT.md",
+      "reports/STORAGE_INVENTORY.json",
+      "reports/STORAGE_BENCHMARK.json",
+      "reports/STORAGE_STRATEGY.md"
+    ],
+    "optional_sqlite_database": "state/orchestration.sqlite3"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "agents": {
+    "entries": {
+      "developer": {
+        "sandbox": {
+          "docker": {
+            "user": "0:0"
+          },
+          "scope": "session"
+        }
+      }
+    }
+  }
+}

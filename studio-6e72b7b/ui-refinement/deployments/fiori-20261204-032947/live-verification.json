@@ -1,0 +1,21 @@
+{
+  "http_status": {
+    "/": 200,
+    "/style.css": 200,
+    "/app.js": 200,
+    "/office.js": 200,
+    "/vendor/star-office/layout.js": 200,
+    "/health": 200,
+    "/agents": 200,
+    "/api/overview, without key": 401
+  },
+  "chrome_headless_rendered_roles": 8,
+  "dashboard_service_identity": {
+    "MainPID": "1869240",
+    "ExecMainStartTimestampMonotonic": "123441260707",
+    "ActiveState": "active"
+  },
+  "service_restarted": false,
+  "credentials_accessed": false,
+  "free_disk_bytes": 18620305408
+}

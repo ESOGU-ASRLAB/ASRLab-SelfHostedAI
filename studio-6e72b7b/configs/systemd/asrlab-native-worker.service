@@ -1,0 +1,22 @@
+[Unit]
+Description=ASRLab native OpenClaw SDLC worker
+Requires=asrlab-docker-rootless.service
+After=asrlab-docker-rootless.service
+
+[Service]
+WorkingDirectory=%h/ASRLab-AI-SDLC-Ubuntu
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -B -m orchestrator.native_worker serve
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=yes
+UMask=0077
+Restart=on-failure
+RestartSec=8
+TimeoutStopSec=185
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

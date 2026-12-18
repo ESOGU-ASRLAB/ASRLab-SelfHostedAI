@@ -1,0 +1,12 @@
+**
+!*.py
+!DATABASE_SCHEMA.sql
+!framework/
+!framework/**
+!static/
+!static/**
+!Dockerfile
+!container-data/
+!container-data/.volume-owned
+**/__pycache__
+**/*.pyc

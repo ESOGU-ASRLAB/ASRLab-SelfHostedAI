@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>ASRLab AI Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/vendor/star-office/layout.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="shell" id="shell">
+    <aside class="sidebar" aria-label="Studio navigation">
+      <a class="brand" href="#overview">
+        <span class="mark" aria-hidden="true">◈</span>
+        <span><strong>ASRLab</strong><small>AI STUDIO</small></span>
+      </a>
+      <nav id="nav" aria-label="Workspace"></nav>
+      <div class="sidebar-foot">
+        <span class="dot"></span><div><strong>Local runtime</strong><small id="side-mode">Design preview</small></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-button" id="toggle-sidebar" type="button" aria-label="Toggle sidebar" aria-controls="nav" aria-expanded="true">☷</button>
+        <div class="breadcrumb"><span>Studio</span><span aria-hidden="true">/</span><strong id="crumb">Overview</strong></div>
+        <div class="top-controls">
+          <span class="badge amber" id="source-badge"><i></i> MOCK DATA</span>
+          <label class="project-picker"><span class="sr-only">Current project</span><select id="project-picker"></select></label>
+          <button class="icon-button theme-toggle" id="theme" title="Toggle color theme" aria-label="Toggle color theme" type="button">◐</button>
+        </div>
+      </header>
+      <main id="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button class="icon-button" aria-label="Close dialog">×</button></form></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+
+  <template id="office-template">
+    <section class="panel office-panel" aria-label="Virtual office">
+      <div class="panel-head floortools">
+        <div><h2>Engineering floor</h2><p class="muted" data-office-status></p></div>
+        <div class="actions">
+          <button class="icon-button" data-zoom="-1" aria-label="Zoom out">−</button>
+          <output class="zoom-value" data-zoom-value>100%</output>
+          <button class="icon-button" data-zoom="1" aria-label="Zoom in">+</button>
+          <button class="button subtle" data-fullscreen aria-label="Fullscreen office" aria-pressed="false">□ <span>Fullscreen</span></button>
+        </div>
+      </div>
+      <div class="floor-scroll"><canvas width="1280" height="720" aria-label="Pixel-art laboratory floor. Select an agent using the controls below."></canvas></div>
+      <div class="office-strip" data-office-roster aria-label="Select an agent"></div>
+    </section>
+  </template>
+</body>
+</html>

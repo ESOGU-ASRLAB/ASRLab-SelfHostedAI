@@ -1,0 +1,52 @@
+{
+  "context_window_tokens": 16384,
+  "min_prompt_reserve_tokens": 1024,
+  "role_output_budgets": {
+    "main": 2048,
+    "requirements": 4096,
+    "architect": 4096,
+    "developer": 6144,
+    "qa": 4096,
+    "qa_test_spec": 4096,
+    "security": 2048,
+    "devops": 4096,
+    "documentation": 4096,
+    "default": 4096
+  },
+  "tool_free_timeouts": {
+    "nemotron-3.5-lightning:30b-a3b-q4_K_M": {
+      "total_seconds": 300,
+      "inactivity_seconds": 90
+    },
+    "qwen2.5-coder:7b": {
+      "total_seconds": 300,
+      "inactivity_seconds": 90
+    },
+    "qwen2.5-coder:14b": {
+      "total_seconds": 600,
+      "inactivity_seconds": 120
+    },
+    "qwen4:35b-a3b-q4_K_M": {
+      "total_seconds": 300,
+      "inactivity_seconds": 90
+    },
+    "default": {
+      "total_seconds": 300,
+      "inactivity_seconds": 90
+    }
+  },
+  "adaptive_qa_budgets": {
+    "initial_output_tokens": 4096,
+    "retry_min_output_tokens": 6144,
+    "retry_max_output_tokens": 8192,
+    "max_source_bytes": 32768,
+    "estimated_bytes_per_token": 4.2,
+    "min_free_ram_gib_for_escalation": 4.0,
+    "min_free_vram_gib_for_escalation": 0.25,
+    "context_safety_margin_tokens": 512,
+    "timeout_headroom_factor": 1.35,
+    "min_retry_total_seconds": 375,
+    "max_retry_total_seconds": 900
+  },
+  "cross_review_margin_seconds": 30
+}

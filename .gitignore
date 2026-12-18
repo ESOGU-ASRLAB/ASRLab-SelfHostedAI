@@ -1,0 +1,60 @@
+# Downloaded and installed runtime bundles
+/node-v*-win-x64/
+/ollama-*/
+/openclaw-*/
+/openclaw-*.tgz
+
+# Local machine maintenance files
+/studio-6e72b7b/reports/
+/Dell-Trusted-Device-Update/
+/Dell-Update-scan-*/
+/updates/
+/logs/
+/model-downloads/
+/npm-install-*.npmrc
+*.dmp
+
+# Python and Node generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Model weights and runtime state
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*-wal
+*-shm
+
+# Logs, temporary files, and local secrets
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+**/dashboard.key
+**/openclaw.json

@@ -1,0 +1,441 @@
+{
+  "api": {
+    "base_path": "/api",
+    "encoding": "UTF-8",
+    "error": {
+      "error": {
+        "code": "stable_machine_code",
+        "fields": {},
+        "message": "safe user message"
+      }
+    },
+    "mutation": {
+      "delete_confirmation": {
+        "confirm": true
+      },
+      "media_type": "application/json"
+    },
+    "query": {
+      "q": "Unicode casefold literal substring",
+      "status": [
+        "ACTIVE",
+        "MAINTENANCE",
+        "DECOMMISSIONED"
+      ]
+    },
+    "requests": {
+      "create": {
+        "optional": [
+          "description",
+          "status"
+        ],
+        "required": [
+          "name"
+        ]
+      },
+      "delete": {
+        "exact": {
+          "confirm": true
+        }
+      },
+      "maintenance": {
+        "required": [
+          "maintenance_date",
+          "description",
+          "type",
+          "result"
+        ]
+      },
+      "patch": {
+        "at_least_one_of": [
+          "name",
+          "description",
+          "status"
+        ]
+      }
+    },
+    "routes": [
+      {
+        "behavior": "200 array; optional q and status filters",
+        "method": "GET",
+        "path": "/api/equipment"
+      },
+      {
+        "behavior": "201 created object; name required, description/status optional",
+        "method": "POST",
+        "path": "/api/equipment"
+      },
+      {
+        "behavior": "200 object or 404",
+        "method": "GET",
+        "path": "/api/equipment/{id}"
+      },
+      {
+        "behavior": "200 updated object or 400/404; nonempty partial JSON",
+        "method": "PATCH",
+        "path": "/api/equipment/{id}"
+      },
+      {
+        "behavior": "204 confirmed soft deletion; 400 absent/invalid confirmation; 404 deleted/missing",
+        "method": "DELETE",
+        "path": "/api/equipment/{id}"
+      },
+      {
+        "behavior": "200 ordered array, including history of deleted equipment; 404 missing",
+        "method": "GET",
+        "path": "/api/equipment/{id}/maintenance"
+      },
+      {
+        "behavior": "201 appended entry; 400 invalid fields; 404 deleted/missing",
+        "method": "POST",
+        "path": "/api/equipment/{id}/maintenance"
+      },
+      {
+        "behavior": "200 CSV attachment; exact path routed before ID routes",
+        "method": "GET",
+        "path": "/api/equipment/export.csv"
+      },
+      {
+        "behavior": "200 statistics object",
+        "method": "GET",
+        "path": "/api/dashboard/stats"
+      }
+    ]
+  },
+  "api_attachment_sha256": "965979be22f2d0c056319e632003f53d889b68bea7a5c1a7f0be5a3ce8b6f0ce",
+  "architecture_sha256": "e4f4086b441d59683bff1dd003752d512c3248cd73e5d376699eadbf0ab6ccdf",
+  "columns": {
+    "equipment": [
+      "id",
+      "name",
+      "description",
+      "status",
+      "created_at",
+      "updated_at",
+      "status_changed_at",
+      "deleted_at"
+    ],
+    "maintenance": [
+      "id",
+      "equipment_id",
+      "maintenance_date",
+      "created_at",
+      "description",
+      "type",
+      "result"
+    ]
+  },
+  "dependencies": "Only declared Python standard library imports, known local task interfaces, HTML/CSS/Vanilla JS",
+  "exceptions": {
+    "Invalid": "input policy violation",
+    "Missing": "requested equipment missing or ineligible",
+    "sqlite3.Error": "roll back and close; HTTP must not disclose details"
+  },
+  "later_acceptance": {
+    "NFR-001": "browser p95 workload",
+    "NFR-004": "human task acceptance",
+    "NFR-005": "integrated traceability",
+    "NFR-006": "offline build and local runtime"
+  },
+  "modules": {
+    "app.py": [
+      {
+        "returns": "None",
+        "signature": "main(argv=None)",
+        "task": "entry",
+        "transaction_and_behavior": "Parse --db and --port; optional backup/restore commands. Normal server loopback, separate explicit --container mode for isolated container. Ensure server closes. The controller supplies the __main__ entrypoint."
+      }
+    ],
+    "database.py": [
+      {
+        "returns": "None",
+        "signature": "snapshot(path, destination)",
+        "task": "backup",
+        "transaction_and_behavior": "Both args str or Path. Source must exist, destination must be new. Use source Connection.backup(target Connection); check destination integrity_check and foreign_key_check. Close both."
+      },
+      {
+        "returns": "sqlite3.Connection with sqlite3.Row",
+        "signature": "connect(path)",
+        "task": "connect",
+        "transaction_and_behavior": "path is str or Path. Caller closes. Enable FK and synchronous FULL on each connection. This function does not create schema."
+      },
+      {
+        "returns": "None",
+        "signature": "initialize(path)",
+        "task": "initialize",
+        "transaction_and_behavior": "Initialize the approved DATABASE_SCHEMA.sql adjacent to __file__. Use WAL and an atomic initialization safe for repeat starts. Reject an existing partial schema. executescript commits an existing transaction, so account for that boundary. Close."
+      },
+      {
+        "returns": "None",
+        "signature": "restore(snapshot_path, destination)",
+        "task": "restore",
+        "transaction_and_behavior": "Both args str or Path. Restore to a distinct new path using the verified snapshot helper, rejecting a missing source or existing destination. Preserve source."
+      },
+      {
+        "returns": "UTC ISO-8601 str ending Z",
+        "signature": "now()",
+        "task": "utc_now",
+        "transaction_and_behavior": "Use current UTC time with microsecond precision."
+      }
+    ],
+    "equipment.py": [
+      {
+        "returns": "None",
+        "signature": "delete(path, equipment_id, confirm)",
+        "task": "equipment_delete",
+        "transaction_and_behavior": "Only confirm is True proceeds. BEGIN IMMEDIATE; use find then set deleted_at only. Use bound SQL, preserve operational status and history, close connection."
+      },
+      {
+        "returns": "equipment response dict",
+        "signature": "get(path, equipment_id)",
+        "task": "equipment_get",
+        "transaction_and_behavior": "Close read connection. Convert nondeleted find result into dict. Missing propagates."
+      },
+      {
+        "returns": "sqlite3.Row or raises Missing",
+        "signature": "find(db, equipment_id, include_deleted=False)",
+        "task": "equipment_lookup",
+        "transaction_and_behavior": "db is open sqlite3.Connection, equipment_id int. Bind ID. Default excludes deleted_at IS NOT NULL; include_deleted True reads existing deleted rows. No transaction or connection ownership."
+      },
+      {
+        "returns": "equipment response dict",
+        "signature": "update(path, equipment_id, body)",
+        "task": "equipment_patch",
+        "transaction_and_behavior": "Validate partial body before transaction; BEGIN IMMEDIATE for find then update. Preserve created_at and ID. On real mutation set updated_at and set status_changed_at only when changed. Use fixed SQL and bind all values. Roll back on failure."
+      },
+      {
+        "returns": "exception",
+        "signature": "class Missing(LookupError)",
+        "task": "missing",
+        "transaction_and_behavior": "Define the exception class with an empty body."
+      },
+      {
+        "returns": "equipment response dict",
+        "signature": "create(path, body)",
+        "task": "register",
+        "transaction_and_behavior": "Normalize body. Bind INSERT in one transaction, set three timestamps to the same now(), let SQLite allocate id, return dict of row. Close."
+      },
+      {
+        "returns": "list[equipment response dict]",
+        "signature": "listing(path, q='', state=None)",
+        "task": "search",
+        "transaction_and_behavior": "Close read connection. Filter deleted_at IS NULL, bind optional exact status. Unicode str.casefold literal search on (name OR description) in Python, including % and _. Descending ID; include DECOMMISSIONED if unfiltered."
+      }
+    ],
+    "history.py": [
+      {
+        "returns": "maintenance response dict",
+        "signature": "add_history(path, equipment_id, body)",
+        "task": "history_append",
+        "transaction_and_behavior": "Validate input; BEGIN IMMEDIATE before checking nondeleted equipment and insert. Only absence and deleted_at block maintenance. Commit on success, roll back on any failure, propagate Invalid/Missing, close."
+      },
+      {
+        "returns": "maintenance response dict",
+        "signature": "insert_maintenance(db, equipment_id, body, created_at)",
+        "task": "history_insert",
+        "transaction_and_behavior": "Caller owns transaction. Insert bound validated fields with exact column names and return the freshly inserted row as a dict. Let SQLite errors propagate."
+      },
+      {
+        "returns": "list[maintenance response dict]",
+        "signature": "list_history(path, equipment_id)",
+        "task": "history_read",
+        "transaction_and_behavior": "Check ID using find(include_deleted=True) to distinguish a missing ID from empty history. Read both in one transaction, return sorted history, close connection."
+      },
+      {
+        "returns": "list[maintenance response dict]",
+        "signature": "maintenance_rows(db, equipment_id)",
+        "task": "history_rows",
+        "transaction_and_behavior": "Use existing connection; bind equipment_id and return rows as dicts. ORDER BY maintenance_date ASC, id ASC. Caller owns transaction and connection."
+      }
+    ],
+    "http_api.py": [
+      {
+        "returns": "ThreadingHTTPServer",
+        "signature": "make_server(path, host='127.0.0.1', port=8080, public_host=None)",
+        "task": "http_server",
+        "transaction_and_behavior": "Return server without serving. Guard Host/Origin first. Static allowlist index.html, style.css, app.js beside module under static. No CORS. Route mutations with read_json, generic error envelope, no raw URL/body logs, add CSP/nosniff, content length. Capture actual socket port for port 0."
+      },
+      {
+        "returns": "dict",
+        "signature": "read_json(headers, stream)",
+        "task": "request_body",
+        "transaction_and_behavior": "Accept only JSON (optional charset), exact decimal Content-Length in 1..16384, no transfer encoding, bounded read, reject malformed JSON, duplicate keys and nonobjects via Invalid."
+      },
+      {
+        "returns": "bool",
+        "signature": "request_allowed(headers, expected_host, method)",
+        "task": "request_scope",
+        "transaction_and_behavior": "headers maps canonical names. Require exact configured loopback Host, any Origin same http scheme and host, reject Sec-Fetch-Site cross-site on mutations."
+      }
+    ],
+    "http_routes.py": [
+      {
+        "returns": "HTTP response tuple",
+        "signature": "dispatch(path, method, target, body)",
+        "task": "dispatch",
+        "transaction_and_behavior": "Parse URL, dispatch exact routes before item URLs. Convert Invalid to 400, Missing or unmatched to 404 using a stable error code/message/fields envelope. Propagate unexpected exceptions."
+      },
+      {
+        "returns": "tuple[int, str, bytes]",
+        "signature": "response(code, value)",
+        "task": "responses",
+        "transaction_and_behavior": "Return status, JSON UTF-8 content type, and UTF-8 JSON bytes. Preserve Unicode."
+      },
+      {
+        "returns": "HTTP response tuple or None",
+        "signature": "inventory_route(path, method, route, query, body)",
+        "task": "route_inventory",
+        "transaction_and_behavior": "Handle exact collection/create/export/dashboard paths. query is mapping of q, status strings; return None for unmatched route; invalid fields propagate."
+      },
+      {
+        "returns": "HTTP response tuple or None",
+        "signature": "item_route(path, method, route, body)",
+        "task": "route_item",
+        "transaction_and_behavior": "Numeric positive IDs only. Exact item and maintenance routes. DELETE body must equal exactly one key confirm whose value is True (identity, not equality). DELETE success (204, '', b''). Status 200/201/204, propagate Invalid/Missing, None unmatched."
+      }
+    ],
+    "inventory.py": [
+      {
+        "returns": "UTF-8 bytes",
+        "signature": "export(path)",
+        "task": "csv_export",
+        "transaction_and_behavior": "csv.writer with four columns id,name,description,status, quote fields and apply csv_text to name and description only. Omit deleted through listing."
+      },
+      {
+        "returns": "str",
+        "signature": "csv_text(text)",
+        "task": "export_cell",
+        "transaction_and_behavior": "Preserve ordinary str. Prefix an apostrophe for leading tab/CR/LF or leading ASCII = + - @ after NFKC normalization and whitespace trimming; preserve original payload."
+      },
+      {
+        "returns": "statistics response dict",
+        "signature": "stats(path)",
+        "task": "statistics",
+        "transaction_and_behavior": "Count all nondeleted entries, report zero for absent enum members; maintenance_count is number in MAINTENANCE. Fixed SQL."
+      }
+    ],
+    "static/app.js": [
+      {
+        "returns": "UTF-8 JS",
+        "signature": "JavaScript",
+        "task": "ui_script",
+        "transaction_and_behavior": "Use local REST. Use textContent and DOM elements for rendering. Provide CRUD and maintenance history form, search and export, and accessible status. Dispatch inventory-rendered event after list render."
+      }
+    ],
+    "static/index.html": [
+      {
+        "returns": "UTF-8 HTML",
+        "signature": "HTML",
+        "task": "ui_html",
+        "transaction_and_behavior": "Accessible labeled form equipment-form, search-form, feedback, rows, history, maintenance-form, link export. Local style.css and app.js, no inline script, external URLs or inline handlers."
+      }
+    ],
+    "static/style.css": [
+      {
+        "returns": "UTF-8 CSS",
+        "signature": "CSS",
+        "task": "ui_style",
+        "transaction_and_behavior": "Responsive accessible styles, focus-visible, system fonts, only local CSS, no imports or url()."
+      }
+    ],
+    "validation.py": [
+      {
+        "returns": "dict[str, str]",
+        "signature": "equipment(body, partial=False)",
+        "task": "equipment_input",
+        "transaction_and_behavior": "Strict dict. Reject unknown/nonstring values. Trim name 1..120, description maximum 2000 without altering ordinary text. Create preserves default ACTIVE, description empty. PATCH nonempty and only supplied fields returned."
+      },
+      {
+        "returns": "exception",
+        "signature": "class Invalid(ValueError)",
+        "task": "invalid",
+        "transaction_and_behavior": "Define the exception class with an empty body."
+      },
+      {
+        "returns": "dict[str, str]",
+        "signature": "maintenance(body)",
+        "task": "maintenance_input",
+        "transaction_and_behavior": "Exact four keys maintenance_date, description, type, result. Strict YYYY-MM-DD, no future UTC dates. Trim nonempty strings with maxima 2000,120,1000."
+      },
+      {
+        "returns": "str",
+        "signature": "status(value)",
+        "task": "state",
+        "transaction_and_behavior": "Accept only strings ACTIVE, MAINTENANCE, DECOMMISSIONED, else raise Invalid."
+      }
+    ]
+  },
+  "project": "ASRLAB-EQUIPMENT-001",
+  "requirements_sha256": "f74de5a2bf9b344224684199f06fbb30905b8d9e76a7fc6733b8f16a398f5083",
+  "responses": {
+    "equipment": {
+      "created_at": "str",
+      "deleted_at": "str or null",
+      "description": "str",
+      "id": "int",
+      "name": "str",
+      "status": "str",
+      "status_changed_at": "str",
+      "updated_at": "str"
+    },
+    "errors": {
+      "error": {
+        "code": "stable_machine_code",
+        "fields": {},
+        "message": "safe user message"
+      }
+    },
+    "export": "text/csv UTF-8, id,name,description,status",
+    "maintenance": {
+      "created_at": "str",
+      "description": "str",
+      "equipment_id": "int",
+      "id": "int",
+      "maintenance_date": "str",
+      "result": "str",
+      "type": "str"
+    },
+    "statistics": {
+      "counts_by_status": "dict[status,int]",
+      "maintenance_count": "int",
+      "total_non_deleted": "int"
+    }
+  },
+  "schema_sha256": "5dd1151be6e01437890180c5b8b39200bbdbad51d06a1774c854f6f055881fca",
+  "schema_sql": "CREATE TABLE equipment (\n id INTEGER PRIMARY KEY AUTOINCREMENT,\n name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 120),\n description TEXT NOT NULL DEFAULT '' CHECK(length(description)<=2000),\n status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','MAINTENANCE','DECOMMISSIONED')),\n created_at TEXT NOT NULL, updated_at TEXT NOT NULL, status_changed_at TEXT NOT NULL,\n deleted_at TEXT\n);\nCREATE TABLE maintenance (\n id INTEGER PRIMARY KEY AUTOINCREMENT,\n equipment_id INTEGER NOT NULL REFERENCES equipment(id) ON DELETE RESTRICT,\n maintenance_date TEXT NOT NULL, created_at TEXT NOT NULL,\n description TEXT NOT NULL CHECK(length(description) BETWEEN 1 AND 2000),\n type TEXT NOT NULL CHECK(length(type) BETWEEN 1 AND 120),\n result TEXT NOT NULL CHECK(length(result) BETWEEN 1 AND 1000)\n);\nCREATE INDEX maintenance_order ON maintenance(equipment_id,maintenance_date,id);\n",
+  "transactions": {
+    "connection_ownership": "the function opening it",
+    "deletion": "deleted_at marks deletion. DECOMMISSIONED is an operational status.",
+    "history": "read existing soft-deleted equipment; append only to nondeleted equipment",
+    "nested_helpers": "borrow db, never commit, roll back or close",
+    "write_ownership": "public repository entrypoint"
+  },
+  "types": {
+    "argv": "list[str] or None",
+    "body": "JSON object with string keys",
+    "code": "HTTP int status",
+    "confirm": "bool",
+    "created_at": "UTC ISO-8601 str ending Z",
+    "db": "open sqlite3.Connection",
+    "destination": "str or pathlib.Path",
+    "equipment_id": "int > 0",
+    "expected_host": "host[:port] str",
+    "headers": "Mapping[str, str]",
+    "host": "str",
+    "include_deleted": "bool",
+    "method": "uppercase HTTP method",
+    "partial": "bool",
+    "path": "str or pathlib.Path",
+    "port": "int",
+    "public_host": "str or None",
+    "q": "str",
+    "query": "dict[str, str]",
+    "route": "str with an absolute path",
+    "snapshot_path": "str or pathlib.Path",
+    "state": "str or None",
+    "stream": "binary read stream",
+    "target": "HTTP request-target str",
+    "text": "str",
+    "value": "JSON encodable value"
+  }
+}
