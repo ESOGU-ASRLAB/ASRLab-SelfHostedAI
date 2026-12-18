@@ -145,6 +145,7 @@ def main():
 
     with dashboard.DashboardServer((dashboard.HOST, args.port), dashboard.Handler) as server:
         server.read_only = True
+        server.local_browser_access = True
         server.token = key.read_text(encoding="ascii").strip()
         server.workflow = dashboard.Workflow(private / "orchestration.sqlite3")
         for kind in (signal.SIGINT, signal.SIGTERM):

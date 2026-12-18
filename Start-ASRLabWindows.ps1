@@ -1,23 +1,10 @@
 [CmdletBinding()]
-param()
+param([switch]$OpenBrowser)
 
 $ErrorActionPreference = 'Stop'
 $loopback = '127.0.0.1'
 $appRoot = $PSScriptRoot
 & (Join-Path $appRoot 'Start-ASRLabOllama.ps1')
-
-$gateway = @(Get-NetTCPConnection -State Listen -LocalPort 18789 -ErrorAction SilentlyContinue)
-if (!$gateway.Count) {
-    & (Join-Path $appRoot 'Start-ASRLabOpenClaw.ps1')
-} else {
-    $node = Join-Path $appRoot 'node-v24.23.0-win-x64\node.exe'
-    $gatewayOwners = @($gateway.OwningProcess | Select-Object -Unique)
-    if ($gatewayOwners.Count -ne 1 -or (Get-Process -Id $gatewayOwners[0]).Path -ine $node -or
-        ($gateway.LocalAddress | Where-Object { $_ -notin $loopback, '::1' })) {
-        throw 'TCP 18789 is occupied by an unexpected process or is bound outside loopback.'
-    }
-    $null = Invoke-WebRequest 'http://127.0.0.1:18789/readyz' -UseBasicParsing -TimeoutSec 5
-}
 
 $dashboardPort = 19001
 $dashboardUrl = "http://$loopback" + ":$dashboardPort"
@@ -57,7 +44,14 @@ if ($dashboard.Count) {
 }
 
 $null = Invoke-RestMethod "$dashboardUrl/health" -TimeoutSec 5
-Write-Host "ASRLab Sohbet  $dashboardUrl/#chat"
+$chatUrl = "$dashboardUrl/#chat"
+Write-Host "ASRLab Sohbet  $chatUrl"
+if ($OpenBrowser) {
+    try { Start-Process -FilePath $chatUrl }
+    catch { Write-Warning "Tarayici acilamadi. Sohbeti $chatUrl adresinden acabilirsin." }
+}
+
+& (Join-Path $appRoot 'Start-ASRLabOpenClaw.ps1')
 [pscustomobject]@{
     Dashboard = "$dashboardUrl/#workspace"
     Mode = 'Read-only'

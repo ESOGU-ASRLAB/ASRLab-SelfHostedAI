@@ -1,5 +1,6 @@
 'use strict';
 const byId = id => document.getElementById(id);
+const { t } = window.studioI18n;
 const roles = {
   main: 'Orchestrator',
   requirements: 'Requirements Engineer',
@@ -11,11 +12,13 @@ const roles = {
   documentation: 'Documentation Agent',
   release: 'Release Approval',
 };
+const roleLabel = role => t(roles[role] || role);
 let key = '', selected = '', viewing = null, stagedImports = [], officeView = null;
 let modeSyncedProject = '', modeDirty = false, refreshTail = Promise.resolve();
 let activeTab = 'workspace', selectedRunId = '', enduranceRunId = '', lastEnduranceFetch = 0, enduranceIsHistorical = false;
 let pollTimer = null;
-const isAuthed = () => Boolean(key);
+let localSession = false;
+const isAuthed = () => localSession || Boolean(key);
 const versions = new WeakMap();
 const studioTabs = [['nav-workspace', 'workspace'], ['nav-chat', 'chat'], ['nav-endurance', 'endurance']];
 const localChat = window.createStudioChat({ request, unlock: unlockWithKey });
@@ -38,15 +41,15 @@ async function request(path, body, signal) {
   }
   const response = await fetch(path, options);
   if (!response.ok) {
-    let msg = 'Request failed';
+    let msg = t('Request failed');
     try { msg = (await response.json()).error || msg; } catch {}
     throw new Error(msg);
   }
   return response;
 }
 
-const gib = bytes => Number.isFinite(bytes) ? (bytes / 1073741824).toFixed(2) + ' GiB' : 'Unknown';
-const pct = val => Number.isFinite(val) ? val.toFixed(1) + '%' : 'Unknown';
+const gib = bytes => Number.isFinite(bytes) ? (bytes / 1073741824).toFixed(2) + ' GiB' : t('Unknown');
+const pct = val => Number.isFinite(val) ? val.toFixed(1) + '%' : t('Unknown');
 const fmtSec = sec => {
   if (!Number.isFinite(sec) || sec < 0) return '—';
   const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
@@ -59,21 +62,18 @@ const fmtHms = sec => {
   const s = Math.floor(sec % 60);
   return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 };
-const fmtNum = val => Number.isFinite(val) ? Math.round(val).toLocaleString('en-US') : '—';
+const fmtNum = val => Number.isFinite(val) ? Math.round(val).toLocaleString(window.studioI18n.locale) : '—';
 const fmtTemp = val => Number.isFinite(val) ? `${val.toFixed(1)}°C` : 'N/A';
 const fmtGibVal = val => Number.isFinite(val) ? `${val.toFixed(2)} GiB` : 'N/A';
 
-const istanbulFmt = (() => {
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
+const istanbulFmt = Object.fromEntries(['en-GB', 'tr-TR'].map(locale => [
+  locale,
+  new Intl.DateTimeFormat(locale, {
       timeZone: 'Europe/Istanbul',
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-    });
-  } catch {
-    return null;
-  }
-})();
+  }),
+]));
 const istanbulHmFmt = (() => {
   try {
     return new Intl.DateTimeFormat('en-GB', {
@@ -88,7 +88,7 @@ function fmtIstanbulUtc(isoUtc) {
   if (!isoUtc || typeof isoUtc !== 'string') return '—';
   const d = new Date(isoUtc);
   if (Number.isNaN(d.getTime())) return isoUtc;
-  const local = istanbulFmt ? istanbulFmt.format(d).replace(',', '') + ' TRT' : isoUtc;
+  const local = istanbulFmt[window.studioI18n.locale].format(d).replace(',', '') + ' TRT';
   return `${local} (${isoUtc})`;
 }
 
@@ -114,14 +114,14 @@ function updateSessionUi() {
   const pill = byId('session-pill');
   const lockBtn = byId('session-lock-btn');
   if (runtimePill) {
-    runtimePill.textContent = 'Local Runtime · Loopback';
+    runtimePill.textContent = t('Local Runtime · Loopback');
     runtimePill.className = 'status completed';
   }
   if (pill) {
-    pill.textContent = authed ? 'Authenticated' : 'Locked';
+    pill.textContent = localSession ? t('Local session') : (authed ? t('Authenticated') : t('Locked'));
     pill.className = 'status ' + (authed ? 'completed' : '');
   }
-  if (lockBtn) lockBtn.hidden = !authed;
+  if (lockBtn) lockBtn.hidden = !authed || localSession;
   if (byId('login')) byId('login').hidden = authed;
   if (byId('project-controls')) byId('project-controls').hidden = !authed;
   if (byId('endurance-login-card')) byId('endurance-login-card').hidden = authed;
@@ -193,11 +193,11 @@ function renderLineChart(container, history, seriesDefs, opts = {}) {
     if (Number.isFinite(ref.value)) allVals.push(ref.value);
   }
   const svg = svgNode('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet' });
-  svg.append(svgNode('rect', { x: 0, y: 0, width: W, height: H, rx: 3, fill: '#101216' }));
+  svg.append(svgNode('rect', { x: 0, y: 0, width: W, height: H, rx: 4, fill: '#f6f9fc' }));
   if (!rows.length || !allVals.length) {
     svg.append(svgNode('text', {
-      x: W / 2, y: H / 2, fill: '#828b98', 'font-size': 12, 'text-anchor': 'middle',
-    }, 'Waiting for telemetry samples'));
+      x: W / 2, y: H / 2, fill: '#5b7187', 'font-size': 12, 'text-anchor': 'middle',
+    }, t('Waiting for telemetry samples')));
     container.replaceChildren(svg);
     return;
   }
@@ -218,9 +218,9 @@ function renderLineChart(container, history, seriesDefs, opts = {}) {
     const frac = i / 2;
     const val = yMin + (yMax - yMin) * (1 - frac);
     const y = padT + plotH * frac;
-    svg.append(svgNode('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: '#232830', 'stroke-width': 1 }));
+    svg.append(svgNode('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: '#dce7f2', 'stroke-width': 1 }));
     svg.append(svgNode('text', {
-      x: padL - 6, y: y + 3.5, fill: '#8a93a0', 'font-size': 10, 'text-anchor': 'end',
+      x: padL - 6, y: y + 3.5, fill: '#5b7187', 'font-size': 10, 'text-anchor': 'end',
     }, `${val.toFixed(opts.decimals ?? 0)}${opts.unit || ''}`));
   }
 
@@ -265,20 +265,19 @@ function renderLineChart(container, history, seriesDefs, opts = {}) {
     flush();
   }
 
-  const xLabels = rows.length === 1
-    ? [[0, 'middle']]
-    : [[0, 'start'], [Math.floor((rows.length - 1) / 2), 'middle'], [rows.length - 1, 'end']];
+  const xLabels = rows.length === 1 ? [[0, 'middle']] : [[0, 'start'], [rows.length - 1, 'end']];
+  if (rows.length > 2) xLabels.splice(1, 0, [Math.floor((rows.length - 1) / 2), 'middle']);
   for (const [idx, anchor] of xLabels) {
     const lbl = fmtChartTime(rows[idx]?.t);
     if (lbl) {
       svg.append(svgNode('text', {
-        x: xOf(idx), y: H - 7, fill: '#7f93ad', 'font-size': 9.5, 'text-anchor': anchor,
+        x: xOf(idx), y: H - 7, fill: '#5b7187', 'font-size': 9.5, 'text-anchor': anchor,
       }, lbl + ' TRT'));
     }
   }
 
   if (opts.title) {
-    svg.append(svgNode('text', { x: padL + 4, y: padT + 10, fill: '#c8d6e6', 'font-size': 10, 'font-weight': 600 }, opts.title));
+    svg.append(svgNode('text', { x: padL + 4, y: padT + 10, fill: '#405a72', 'font-size': 10, 'font-weight': 600 }, opts.title));
   }
   container.replaceChildren(svg);
 }
@@ -311,13 +310,20 @@ function displayEndurance(data) {
   updateSessionUi();
 
   // Populate historical & active run selector
+  const clsLabels = {
+    RUNNING: 'Running',
+    COMPLETED: 'Completed',
+    EARLY_TERMINATED: 'Early Terminated',
+    FAILED: 'Failed',
+    UNKNOWN: 'Unknown',
+  };
   const runs = Array.isArray(data.runs) ? data.runs : [];
   const runSel = byId('end-run-select');
   if (runSel && runs.length) {
     const runOpts = runs.map(r => {
       const cls = r.run_classification || r.status || '';
-      const hrs = Number.isFinite(r.elapsed_hours) ? ` · ${r.elapsed_hours}h` : '';
-      return [r.run_id, `${r.run_id} [${cls}${hrs}]`];
+      const hrs = Number.isFinite(r.elapsed_hours) ? ' · ' + t('{0} h', r.elapsed_hours) : '';
+      return [r.run_id, `${r.run_id} [${t(clsLabels[cls] || cls)}${hrs}]`];
     });
     const wanted = selectedRunId || data.run_id || runs[0].run_id;
     options(runSel, runOpts, wanted);
@@ -328,8 +334,8 @@ function displayEndurance(data) {
   if (!data.available) {
     body.hidden = true;
     notice.hidden = false;
-    notice.textContent = data.detail || 'No endurance run recorded.';
-    byId('endurance-status-badge').textContent = 'Unavailable';
+    notice.textContent = t(data.detail || 'No endurance run recorded.');
+    byId('endurance-status-badge').textContent = t('Unavailable');
     byId('endurance-status-badge').className = 'status';
     return;
   }
@@ -340,40 +346,34 @@ function displayEndurance(data) {
   enduranceIsHistorical = Boolean(data.is_historical);
 
   const cls = data.run_classification || data.status || 'UNKNOWN';
-  const clsLabels = {
-    RUNNING: 'Running',
-    COMPLETED: 'Completed (24h)',
-    EARLY_TERMINATED: 'Early Terminated',
-    FAILED: 'Failed',
-  };
   const badge = byId('endurance-status-badge');
-  badge.textContent = clsLabels[cls] || cls;
+  badge.textContent = t(cls === 'COMPLETED' ? 'Completed (24h)' : clsLabels[cls] || cls);
   badge.className = 'status ' + enduranceStatusTone(cls);
 
   const fresh = data.telemetry_freshness || {};
   const fBadge = byId('endurance-freshness-badge');
   if (fresh.status === 'historical') {
-    fBadge.textContent = 'Historical Archive';
+    fBadge.textContent = t('Historical Archive');
     fBadge.className = 'status paused';
   } else if (Number.isFinite(fresh.age_seconds)) {
-    fBadge.textContent = `${fresh.status === 'fresh' ? 'Fresh' : fresh.status === 'aging' ? 'Aging' : 'Stale'} · ${fresh.age_seconds}s ago`;
+    fBadge.textContent = t('{0} · {1}s ago', t(fresh.status === 'fresh' ? 'Fresh' : fresh.status === 'aging' ? 'Aging' : 'Stale'), fresh.age_seconds);
     fBadge.className = 'status ' + enduranceStatusTone(fresh.status);
   } else {
-    fBadge.textContent = 'Freshness unknown';
+    fBadge.textContent = t('Freshness unknown');
     fBadge.className = 'status';
   }
 
   byId('endurance-run-id').textContent = data.run_id || '—';
-  byId('endurance-samples').textContent = `${fmtNum(data.samples_recorded)} sample(s) · ${data.interval_seconds || 60}s cadence`;
+  byId('endurance-samples').textContent = t('{0} sample(s) · {1}s cadence', fmtNum(data.samples_recorded), data.interval_seconds || 60);
 
   const termBanner = byId('end-termination-banner');
   const tc = data.termination_classification;
   if (tc && tc.reason) {
     termBanner.hidden = false;
-    termBanner.textContent = `Early-terminated baseline (${tc.classification}): ${tc.reason}`;
+    termBanner.textContent = t('Early-terminated baseline ({0}): {1}', tc.classification, tc.reason);
   } else if (enduranceIsHistorical && cls === 'EARLY_TERMINATED') {
     termBanner.hidden = false;
-    termBanner.textContent = `This experiment terminated early after ${fmtHms(data.elapsed_seconds)} (${(data.progress_percent || 0).toFixed(2)}% of planned ${data.planned_hours}h window). Historical archive only — live countdown disabled.`;
+    termBanner.textContent = t('This experiment terminated early after {0} ({1}% of planned {2}h window). Historical archive only — live countdown disabled.', fmtHms(data.elapsed_seconds), (data.progress_percent || 0).toFixed(2), data.planned_hours);
   } else {
     termBanner.hidden = true;
   }
@@ -382,11 +382,11 @@ function displayEndurance(data) {
   byId('end-progress-pct').textContent = `${prog.toFixed(2)}%`;
   byId('end-elapsed').textContent = fmtHms(data.elapsed_seconds);
   if (data.live_countdown_applicable && Number.isFinite(data.remaining_seconds)) {
-    byId('end-remaining-label').textContent = 'Remaining:';
+    byId('end-remaining-label').textContent = t('Remaining:');
     byId('end-remaining').textContent = fmtHms(data.remaining_seconds);
   } else {
-    byId('end-remaining-label').textContent = 'Countdown:';
-    byId('end-remaining').textContent = 'Ended (historical run)';
+    byId('end-remaining-label').textContent = t('Countdown:');
+    byId('end-remaining').textContent = t('Ended (historical run)');
   }
   byId('end-model').textContent = data.primary_model || '—';
   byId('end-auth').textContent = data.authorized_by || '—';
@@ -397,10 +397,10 @@ function displayEndurance(data) {
 
   byId('end-start-ts').textContent = fmtIstanbulUtc(data.started_at_utc);
   if (enduranceIsHistorical && data.ended_at_utc) {
-    byId('end-target-label').textContent = 'Ended (TRT / UTC):';
+    byId('end-target-label').textContent = t('Ended (TRT / UTC):');
     byId('end-expected-ts').textContent = fmtIstanbulUtc(data.ended_at_utc);
   } else {
-    byId('end-target-label').textContent = 'Expected end (TRT / UTC):';
+    byId('end-target-label').textContent = t('Expected end (TRT / UTC):');
     byId('end-expected-ts').textContent = fmtIstanbulUtc(data.expected_end_utc);
   }
   byId('end-updated-ts').textContent = fmtIstanbulUtc(data.updated_at_utc);
@@ -410,18 +410,18 @@ function displayEndurance(data) {
   const act = data.active || {};
   const exec = act.execution;
   const lastDone = act.last_completed;
-  byId('end-active-project').textContent = exec?.project || (enduranceIsHistorical ? 'Inactive (historical)' : 'Idle');
-  byId('end-active-agent').textContent = exec?.role ? (roles[exec.role] || exec.role) : 'None';
+  byId('end-active-project').textContent = exec?.project || (enduranceIsHistorical ? t('Inactive (historical)') : t('Idle'));
+  byId('end-active-agent').textContent = exec?.role ? roleLabel(exec.role) : t('None');
   byId('end-active-model').textContent = exec?.model || '—';
   byId('end-active-lifecycle').textContent = exec
     ? `${exec.request_terminal_state || 'in_flight'}${exec.request_active ? ' (in flight)' : ''}`
-    : 'idle';
+    : t('idle');
   byId('end-queue-depth').textContent = String(act.queue_depth ?? 0);
-  byId('end-resident').textContent = Array.isArray(act.resident_models) ? (act.resident_models.join(', ') || 'None') : 'Unknown';
+  byId('end-resident').textContent = Array.isArray(act.resident_models) ? (act.resident_models.join(', ') || t('None')) : t('Unknown');
   const lastWrap = byId('end-last-completed-wrap');
   if (!exec && lastDone && lastDone.project) {
     lastWrap.hidden = false;
-    byId('end-last-completed').textContent = `${lastDone.project} · ${roles[lastDone.role] || lastDone.role} (${lastDone.request_terminal_state || 'completed'})`;
+    byId('end-last-completed').textContent = `${lastDone.project} · ${roleLabel(lastDone.role)} (${lastDone.request_terminal_state || 'completed'})`;
   } else {
     lastWrap.hidden = true;
   }
@@ -430,9 +430,9 @@ function displayEndurance(data) {
   const safetyBox = byId('end-safety-alert');
   const gate = data.last_safety_gate;
   const safetyReasons = [];
-  if (data.thermal_paused) safetyReasons.push('Thermal cooldown pause active');
+  if (data.thermal_paused) safetyReasons.push(t('Thermal cooldown pause active'));
   if (gate && gate.ok === false && Array.isArray(gate.reasons) && gate.reasons.length) {
-    safetyReasons.push('Last dispatch safety gate hold: ' + gate.reasons.join(', '));
+    safetyReasons.push(t('Last dispatch safety gate hold: {0}', gate.reasons.join(', ')));
   }
   safetyBox.hidden = !safetyReasons.length;
   safetyBox.textContent = safetyReasons.join(' · ');
@@ -442,44 +442,44 @@ function displayEndurance(data) {
   const rel = data.reliability || {};
   const sq = rel.sqlite_integrity || {};
   const sqOk = sq.all_ok === true;
-  const sqSub = sq.final ? 'Final full PRAGMA integrity_check'
-    : sq.latest_periodic ? `Periodic quick_check @ ${fmtIstanbulUtc(sq.latest_periodic.checked_at_utc)}`
-    : sq.preflight ? 'Preflight full PRAGMA integrity_check' : 'No integrity check recorded';
+  const sqSub = sq.final ? t('Final full PRAGMA integrity_check')
+    : sq.latest_periodic ? t('Periodic quick_check @ {0}', fmtIstanbulUtc(sq.latest_periodic.checked_at_utc))
+    : sq.preflight ? t('Preflight full PRAGMA integrity_check') : t('No integrity check recorded');
   const kpiItems = [
     {
-      label: 'Total Tokens',
+      label: t('Total Tokens'),
       value: fmtNum(m.total_tokens),
-      sub: `${fmtNum(m.prompt_tokens)} prompt + ${fmtNum(m.output_tokens)} output`,
+      sub: t('{0} prompt + {1} output', fmtNum(m.prompt_tokens), fmtNum(m.output_tokens)),
       tone: '',
     },
     {
-      label: 'Model Requests',
+      label: t('Model Requests'),
       value: `${fmtNum(m.completed_model_requests)} / ${fmtNum(m.model_requests)}`,
-      sub: `Switches: ${fmtNum(m.model_switches)} · Cloud fallbacks: ${fmtNum(m.cloud_fallbacks)}`,
+      sub: t('Switches: {0} · Cloud fallbacks: {1}', fmtNum(m.model_switches), fmtNum(m.cloud_fallbacks)),
       tone: (m.cloud_fallbacks || 0) > 0 ? 'kpi-err' : 'kpi-ok',
     },
     {
-      label: 'Retries & Auto-Repairs',
-      value: `${fmtNum(m.automatic_repairs_succeeded)} ok / ${fmtNum(m.retry_count)} retry`,
-      sub: `Auto-reconciliations: ${fmtNum(m.auto_reconciliations)}`,
+      label: t('Retries & Auto-Repairs'),
+      value: t('{0} ok / {1} retry', fmtNum(m.automatic_repairs_succeeded), fmtNum(m.retry_count)),
+      sub: t('Auto-reconciliations: {0}', fmtNum(m.auto_reconciliations)),
       tone: '',
     },
     {
-      label: 'SQLite Integrity',
-      value: sq.all_ok === null || sq.all_ok === undefined ? 'Unknown' : (sqOk ? 'OK (Both DBs)' : 'FAILED'),
+      label: t('SQLite Integrity'),
+      value: sq.all_ok === null || sq.all_ok === undefined ? t('Unknown') : (sqOk ? t('OK (Both DBs)') : 'FAILED'),
       sub: sqSub,
       tone: sq.all_ok === false ? 'kpi-err' : (sqOk ? 'kpi-ok' : ''),
     },
     {
-      label: 'OOM & Containers',
-      value: `OOM: ${rel.oom_event_count ?? 'N/A'} · Orphans: ${rel.orphaned_containers_now ?? 'N/A'}`,
-      sub: `Max orphans: ${rel.orphaned_containers_max ?? 0} · Running: ${rel.running_containers_now ?? 0} · Exited: ${rel.exited_containers_now ?? 0}`,
+      label: t('OOM & Containers'),
+      value: t('OOM: {0} · Orphans: {1}', rel.oom_event_count ?? 'N/A', rel.orphaned_containers_now ?? 'N/A'),
+      sub: t('Max orphans: {0} · Running: {1} · Exited: {2}', rel.orphaned_containers_max ?? 0, rel.running_containers_now ?? 0, rel.exited_containers_now ?? 0),
       tone: ((rel.oom_event_count || 0) > 0 || (rel.orphaned_containers_now || 0) > 0) ? 'kpi-err' : 'kpi-ok',
     },
     {
-      label: 'Restarts & Safety',
-      value: `Restart Δ: ${rel.total_service_restart_delta ?? 0} · Workers: ${rel.worker_count ?? 'N/A'}`,
-      sub: `Overlaps: ${rel.overlapping_inference_samples ?? 0} · Dup workers: ${rel.duplicate_worker_samples ?? 0} · Journal err: ${rel.service_error_count ?? 0}`,
+      label: t('Restarts & Safety'),
+      value: t('Restart Δ: {0} · Workers: {1}', rel.total_service_restart_delta ?? 0, rel.worker_count ?? 'N/A'),
+      sub: t('Overlaps: {0} · Dup workers: {1} · Journal err: {2}', rel.overlapping_inference_samples ?? 0, rel.duplicate_worker_samples ?? 0, rel.service_error_count ?? 0),
       tone: ((rel.total_service_restart_delta || 0) > 0 || (rel.overlapping_inference_samples || 0) > 0 || (rel.duplicate_worker_samples || 0) > 0) ? 'kpi-warn' : 'kpi-ok',
     },
   ];
@@ -527,25 +527,25 @@ function displayEndurance(data) {
   ], {
     yMin: 20, yMax: 95, unit: '°C',
     refs: [
-      { value: th.max_cpu_temp_c_for_dispatch || 88, color: '#e05252', label: `CPU limit ${th.max_cpu_temp_c_for_dispatch || 88}°C` },
-      { value: th.max_gpu_temp_c_for_dispatch || 83, color: '#f0ab00', label: `GPU limit ${th.max_gpu_temp_c_for_dispatch || 83}°C` },
+      { value: th.max_cpu_temp_c_for_dispatch || 88, color: '#e05252', label: t('CPU limit {0}°C', th.max_cpu_temp_c_for_dispatch || 88) },
+      { value: th.max_gpu_temp_c_for_dispatch || 83, color: '#f0ab00', label: t('GPU limit {0}°C', th.max_gpu_temp_c_for_dispatch || 83) },
     ],
   });
 
   renderLegend(byId('chart-storage-legend'), [
-    { color: '#47b881', label: `Root / ${fmtGibVal(rl.root_free_gib)} (15 GiB floor)` },
+    { color: '#47b881', label: `/ ${fmtGibVal(rl.root_free_gib)} (${t('15 GiB floor')})` },
     { color: '#4a9ce8', label: `/srv/asrlab-data ${fmtGibVal(rl.model_storage_free_gib)}` },
   ]);
   renderLineChart(byId('chart-storage-root'), hist, [
     { key: 'root_free_gib', color: '#47b881' },
   ], {
-    width: 260, height: 165, unit: 'G', decimals: 1, floor: 14, minSpan: 3, title: 'Root / Free (GiB)',
-    refs: [{ value: rl.root_reserve_gib || 15, color: '#e05252', label: '15 GiB floor' }],
+    width: 260, height: 165, unit: 'G', decimals: 1, floor: 14, minSpan: 3, title: t('Root / Free (GiB)'),
+    refs: [{ value: rl.root_reserve_gib || 15, color: '#e05252', label: t('15 GiB floor') }],
   });
   renderLineChart(byId('chart-storage-model'), hist, [
     { key: 'model_free_gib', color: '#4a9ce8' },
   ], {
-    width: 260, height: 165, unit: 'G', decimals: 0, floor: 0, minSpan: 10, title: '/srv/asrlab-data Free (GiB)',
+    width: 260, height: 165, unit: 'G', decimals: 0, floor: 0, minSpan: 10, title: t('/srv/asrlab-data Free (GiB)'),
   });
 
   // 7 Persistent Services Table
@@ -553,8 +553,8 @@ function displayEndurance(data) {
   const oll = ep.ollama || {};
   const dash = ep.dashboard || {};
   byId('end-endpoints-summary').textContent =
-    `Ollama ${oll.version || 'N/A'} (${oll.reachable ? 'OK' : 'DOWN'}, ${oll.latency_ms ?? '—'}ms, ${pct(ep.ollama_reachable_percent)}) · ` +
-    `Dashboard (${dash.ok ? 'OK' : 'DOWN'}, ${dash.latency_ms ?? '—'}ms, ${pct(ep.dashboard_ok_percent)})`;
+    `Ollama ${oll.version || 'N/A'} (${oll.reachable ? 'OK' : t('DOWN')}, ${oll.latency_ms ?? '—'}ms, ${pct(ep.ollama_reachable_percent)}) · ` +
+    `${t('Dashboard')} (${dash.ok ? 'OK' : t('DOWN')}, ${dash.latency_ms ?? '—'}ms, ${pct(ep.dashboard_ok_percent)})`;
   byId('end-services-body').replaceChildren(...(data.services || []).map(svc => {
     const tr = el('tr');
     const stCell = el('td');
@@ -573,19 +573,21 @@ function displayEndurance(data) {
   // Scheduled Autonomous Workloads Table (with P2 statuses + Open in Workspace action)
   const wc = data.workload_counts || {};
   byId('end-workloads-summary').textContent =
-    `Scheduled: ${wc.scheduled ?? 0} · Submitted: ${wc.submitted ?? 0} · Completed: ${wc.completed ?? 0} · Running: ${wc.running ?? 0} · Policy-blocked paused: ${wc.policy_blocked_paused ?? 0} · Failed: ${wc.failed ?? 0} · Pending/Not started: ${(wc.pending ?? 0) + (wc.not_started ?? 0)}`;
+    t('Scheduled: {0} · Submitted: {1} · Completed: {2} · Running: {3} · Policy-blocked paused: {4} · Failed: {5} · Pending/Not started: {6}',
+      wc.scheduled ?? 0, wc.submitted ?? 0, wc.completed ?? 0, wc.running ?? 0,
+      wc.policy_blocked_paused ?? 0, wc.failed ?? 0, (wc.pending ?? 0) + (wc.not_started ?? 0));
   const stageOrder = ['main', 'requirements', 'architect', 'developer', 'qa', 'security', 'devops', 'documentation', 'release'];
   const stLabels = {
-    SCHEDULED: 'Scheduled',
-    PENDING: 'Pending',
-    SUBMITTED: 'Submitted',
-    RUNNING: 'Running',
-    POLICY_BLOCKED_PAUSED: 'Policy-blocked paused',
-    OPERATOR_PAUSED: 'Operator-paused',
-    FAILED: 'Failed',
-    COMPLETED: 'Completed',
-    CANCELLED: 'Cancelled',
-    NOT_STARTED: 'Not started',
+    SCHEDULED: t('Scheduled'),
+    PENDING: t('Pending'),
+    SUBMITTED: t('Submitted'),
+    RUNNING: t('Running'),
+    POLICY_BLOCKED_PAUSED: t('Policy-blocked paused'),
+    OPERATOR_PAUSED: t('Operator-paused'),
+    FAILED: t('Failed'),
+    COMPLETED: t('Completed'),
+    CANCELLED: t('Cancelled'),
+    NOT_STARTED: t('Not started'),
   };
   byId('end-workloads-body').replaceChildren(...(data.workloads || []).map(w => {
     const tr = el('tr');
@@ -594,7 +596,7 @@ function displayEndurance(data) {
     const projCell = el('td');
     projCell.append(el('strong', w.project || '—'), el('br'), el('span', `${w.title || ''} (${w.kind || ''})`, 'caption'));
     const stCell = el('td');
-    stCell.append(statusBadge(stLabels[w.project_status] || w.project_status || 'Unknown', enduranceStatusTone(w.project_status)));
+    stCell.append(statusBadge(stLabels[w.project_status] || w.project_status || t('Unknown'), enduranceStatusTone(w.project_status)));
 
     const stageCell = el('td');
     const stMap = w.stage_statuses || {};
@@ -608,25 +610,25 @@ function displayEndurance(data) {
           : (val === 'FAILED' ? 'fail'
             : ((w.project_status === 'POLICY_BLOCKED_PAUSED' || w.project_status === 'OPERATOR_PAUSED') && val === 'READY' ? 'pause' : '')));
       const dot = el('span', '', `stage-dot ${clsDot}`);
-      dot.title = `${roles[s] || s}: ${val || 'PENDING'}`;
+      dot.title = `${roleLabel(s)}: ${val || 'PENDING'}`;
       pills.append(dot);
     }
     stageCell.append(pills);
 
     const it = w.independent_tests || {};
-    let testTxt = 'Not frozen';
-    if (it.passed === true) testTxt = `PASS (${it.executed_non_skipped ?? '?'})`;
-    else if (it.passed === false) testTxt = `FAIL (exit ${it.exit_code ?? '?'})`;
-    else if (it.frozen) testTxt = 'Frozen (pending Dev)';
+    let testTxt = t('Not frozen');
+    if (it.passed === true) testTxt = t('PASS ({0})', it.executed_non_skipped ?? '?');
+    else if (it.passed === false) testTxt = t('FAIL (exit {0})', it.exit_code ?? '?');
+    else if (it.frozen) testTxt = t('Frozen (pending Dev)');
 
     const relInfo = w.release_candidate || {};
-    const notes = relInfo.reached ? `Release READY (${String(relInfo.packet_sha256 || '').slice(0, 10)}…)`
+    const notes = relInfo.reached ? t('Release READY ({0}…)', String(relInfo.packet_sha256 || '').slice(0, 10))
       : (Array.isArray(w.failure_reasons) && w.failure_reasons.length ? w.failure_reasons.join('; ')
-        : (w.pause_reason || (w.project_status === 'SCHEDULED' ? 'Scheduled' : (w.project_status === 'NOT_STARTED' ? 'Not started before run ended' : '—'))));
+        : (w.pause_reason || (w.project_status === 'SCHEDULED' ? t('Scheduled') : (w.project_status === 'NOT_STARTED' ? t('Not started before run ended') : '—'))));
 
     const actCell = el('td');
     if (w.dispatch_status === 'submitted' && w.project) {
-      const openBtn = el('button', 'Open in Workspace', 'secondary');
+      const openBtn = el('button', t('Open in Workspace'), 'secondary');
       openBtn.type = 'button';
       openBtn.onclick = () => openProjectInWorkspace(w.project);
       actCell.append(openBtn);
@@ -639,8 +641,8 @@ function displayEndurance(data) {
       projCell,
       stCell,
       stageCell,
-      el('td', `${fmtNum(w.model_requests)} req · ${fmtNum(w.total_tokens)} tok`),
-      el('td', `${w.retry_count ?? 0} retry · ${w.automatic_repairs_succeeded ?? 0} ok`),
+      el('td', t('{0} req · {1} tok', fmtNum(w.model_requests), fmtNum(w.total_tokens))),
+      el('td', t('{0} retry · {1} ok', w.retry_count ?? 0, w.automatic_repairs_succeeded ?? 0)),
       el('td', testTxt),
       el('td', notes),
       actCell,
@@ -652,7 +654,7 @@ function displayEndurance(data) {
   const evList = byId('end-events');
   const evs = data.events || [];
   if (!evs.length) {
-    evList.replaceChildren(el('li', 'No endurance events recorded yet.'));
+    evList.replaceChildren(el('li', t('No endurance events recorded yet.')));
   } else {
     evList.replaceChildren(...evs.map(ev => {
       const li = el('li');
@@ -669,8 +671,9 @@ function displayEndurance(data) {
   byId('end-dl-md').disabled = !repReady;
   byId('end-dl-json').disabled = !jsonReady;
   byId('end-report-status').textContent = repReady
-    ? `Final report available · Overall: ${fr.overall_assessment || 'N/A'} (Infra: ${fr.infrastructure_verdict || 'N/A'} · Workloads: ${fr.workload_verdict || 'N/A'}).`
-    : `Report unavailable until run completes (${fmtIstanbulUtc(data.expected_end_utc)}) or is safely stopped.`;
+    ? t('Final report available · Overall: {0} (Infra: {1} · Workloads: {2}).',
+      fr.overall_assessment || 'N/A', fr.infrastructure_verdict || 'N/A', fr.workload_verdict || 'N/A')
+    : t('Report unavailable until run completes ({0}) or is safely stopped.', fmtIstanbulUtc(data.expected_end_utc));
 }
 
 async function refreshEndurance(force = false) {
@@ -695,9 +698,9 @@ function updateHud(activeSummary, actors) {
   const active = activeSummary || (actors || []).find(a =>
     ['planning','reading','coding','testing','reviewing','packaging','documenting'].includes(a.office_state));
   const known = (actors || []).some(actor => (actor.office_state || actor.state) !== 'unknown');
-  byId('hud-role').textContent = active ? `${active.name} (${active.office_label || active.detail})` : (known ? 'No active role reported' : 'Unknown');
+  byId('hud-role').textContent = active ? `${t(active.name)} (${t(active.office_label || active.detail)})` : (known ? t('No active role reported') : t('Unknown'));
   byId('hud-project').textContent = active?.project || '—';
-  byId('hud-stage').textContent = active ? (roles[active.stage] || active.stage || '—') : '—';
+  byId('hud-stage').textContent = active ? (roleLabel(active.stage) || '—') : '—';
   byId('hud-elapsed').textContent = active && Number.isFinite(active.elapsed_seconds) ? fmtSec(active.elapsed_seconds) : '—';
   byId('hud-model').textContent = active && active.model ? active.model : '—';
 }
@@ -711,9 +714,9 @@ function displayOffice(actors, activeSummary) {
     desk.dataset.state = actor.state;
     desk.dataset.officeState = actor.office_state || actor.state;
     if (actor.controller_driven) desk.dataset.controllerDriven = 'true';
-    const label = actor.office_label || actor.detail;
-    const sub = Number.isFinite(actor.elapsed_seconds) ? `${label} · ${fmtSec(actor.elapsed_seconds)}` : actor.detail;
-    const title = actor.controller_driven ? `${actor.name} · Controller` : actor.name;
+    const label = t(actor.office_label || actor.detail);
+    const sub = Number.isFinite(actor.elapsed_seconds) ? `${label} · ${fmtSec(actor.elapsed_seconds)}` : t(actor.detail);
+    const title = actor.controller_driven ? `${t(actor.name)} · ${t('Controller')}` : t(actor.name);
     const meta = el('div', '', 'desk-meta');
     meta.append(el('strong', title), el('small', sub));
     desk.append(el('div', '', 'avatar'), meta);
@@ -727,36 +730,36 @@ function displayResources(res) {
   const gpu = Array.isArray(r.gpus) && r.gpus.length ? r.gpus[0] : null;
   const ramUsed = (Number.isFinite(r.ram_total_bytes) && Number.isFinite(r.ram_available_bytes))
     ? gib(r.ram_total_bytes - r.ram_available_bytes) + ' / ' + gib(r.ram_total_bytes)
-    : gib(r.ram_available_bytes) + ' free';
+    : t('{0} free', gib(r.ram_available_bytes));
   const occupancy = Number.isFinite(gpu?.used_bytes) && Number.isFinite(gpu.total_bytes) && gpu.total_bytes > 0
     ? 100 * gpu.used_bytes / gpu.total_bytes : null;
   const vram = occupancy !== null
     ? `${gib(gpu.used_bytes)} / ${gib(gpu.total_bytes)} (${pct(occupancy)})`
-    : (Number.isFinite(r.resident_vram_bytes) ? gib(r.resident_vram_bytes) + ' resident' : 'Unknown');
+    : (Number.isFinite(r.resident_vram_bytes) ? t('{0} resident', gib(r.resident_vram_bytes)) : t('Unknown'));
   const headroom = Number.isFinite(r.disk_free_bytes) ? r.disk_free_bytes - 15 * 1073741824 : null;
-  const diskReserve = headroom === null ? 'Unknown · 15 GiB reserve' :
-    `${gib(r.disk_free_bytes)} · ${headroom === 0 ? 'At 15 GiB reserve' :
-      Math.round(Math.abs(headroom) / 1048576) + ' MiB ' + (headroom > 0 ? 'above' : 'below') + ' 15 GiB reserve'}`;
+  const diskReserve = headroom === null ? t('Unknown · 15 GiB reserve') :
+    `${gib(r.disk_free_bytes)} · ${headroom === 0 ? t('At 15 GiB reserve') :
+      t(headroom > 0 ? '{0} MiB above 15 GiB reserve' : '{0} MiB below 15 GiB reserve', Math.round(Math.abs(headroom) / 1048576))}`;
   byId('telemetry').textContent = Array.isArray(resident)
-    ? (resident.length ? 'Model resident' : 'Inference idle')
-    : 'Telemetry unknown';
+    ? (resident.length ? t('Model resident') : t('Inference idle'))
+    : t('Telemetry unknown');
   byId('resources').replaceChildren(...[
     ['CPU', pct(r.cpu_percent)],
     ['RAM', ramUsed],
-    ['GPU utilization', gpu ? `${pct(gpu.percent)}${gpu.name ? ' · ' + gpu.name : ''}` : 'Unknown'],
-    ['VRAM occupancy', vram],
+    [t('GPU utilization'), gpu ? `${pct(gpu.percent)}${gpu.name ? ' · ' + gpu.name : ''}` : t('Unknown')],
+    [t('VRAM occupancy'), vram],
     ['Free disk', diskReserve],
-    ['Resident model', Array.isArray(resident) ? (resident.join(', ') || 'None') : 'Unknown'],
+    [t('Resident model'), Array.isArray(resident) ? (resident.join(', ') || t('None')) : t('Unknown')],
   ].map(([name, value]) => {
     const row = el('div');
-    row.append(el('dt', name), el('dd', value));
+    row.append(el('dt', t(name)), el('dd', value));
     if (name === 'Free disk' && headroom !== null && headroom < 0) row.classList.add('err-cell');
     return row;
   }));
 }
 
 function changed(node, data, update) {
-  const signature = JSON.stringify(data);
+  const signature = JSON.stringify([window.studioI18n.locale, data]);
   if (versions.get(node) === signature) return;
   update();
   versions.set(node, signature);
@@ -783,14 +786,14 @@ function isPolicyBlocked(job) {
 
 function stageStatus(job, control) {
   const statuses = {
-    RUNNING: ['Running', 'running'], READY: ['Queued', 'queued'], SUCCEEDED: ['Completed', 'completed'],
-    FAILED: ['Failed', 'failed'], BLOCKED: ['Blocked', ''], INTERRUPTED: ['Interrupted', 'paused'],
-    RECONCILIATION_REQUIRED: ['Reconciliation required', 'reconciliation'],
+    RUNNING: [t('Running'), 'running'], READY: [t('Queued'), 'queued'], SUCCEEDED: [t('Completed'), 'completed'],
+    FAILED: [t('Failed'), 'failed'], BLOCKED: [t('Blocked'), ''], INTERRUPTED: [t('Interrupted'), 'paused'],
+    RECONCILIATION_REQUIRED: [t('Reconciliation required'), 'reconciliation'],
   };
   if (['RUNNING', 'FAILED', 'RECONCILIATION_REQUIRED'].includes(job.status)) return statuses[job.status];
-  if (job.accepted === 0 || isPolicyBlocked(job)) return ['Waiting for approval', 'waiting'];
-  if (control === 'PAUSED' && ['READY', 'BLOCKED'].includes(job.status)) return ['Paused', 'paused'];
-  return statuses[job.status] || ['Unknown', ''];
+  if (job.accepted === 0 || isPolicyBlocked(job)) return [t('Waiting for approval'), 'waiting'];
+  if (control === 'PAUSED' && ['READY', 'BLOCKED'].includes(job.status)) return [t('Paused'), 'paused'];
+  return statuses[job.status] || [t('Unknown'), ''];
 }
 
 function statusBadge(text, tone) {
@@ -808,23 +811,25 @@ function stageNotes(job) {
   const past = [];
   if (job.last_error && !error) past.push(job.last_error);
   if (historicalValidation) past.push(...(val.diagnostics || []));
-  const title = error ? 'Latest execution error' : currentValidation
-    ? `${currentValidation.decision.replaceAll('_', ' ')} · ${(currentValidation.checks || []).filter(check => check.passed).length}/${(currentValidation.checks || []).length} checks`
-    : job.controller_driven ? 'Deterministic controller handoff'
-    : job.reviewer && job.reviewer !== 'POLICY_VALIDATED' ? `Approved by ${job.reviewer}`
-    : job.verifications?.length ? `${job.verifications.length} test receipt(s)` : '—';
+  const checks = currentValidation?.checks || [];
+  const title = error ? t('Latest execution error') : currentValidation
+    ? t('{0} · {1}/{2} checks', currentValidation.decision.replaceAll('_', ' '),
+      checks.filter(check => check.passed).length, checks.length)
+    : job.controller_driven ? t('Deterministic controller handoff')
+    : job.reviewer && job.reviewer !== 'POLICY_VALIDATED' ? t('Approved by {0}', job.reviewer)
+    : job.verifications?.length ? t('{0} test receipt(s)', job.verifications.length) : '—';
   cell.append(el('span', title, error || isPolicyBlocked(job) ? 'err-cell' : ''));
   const validations = job.validations || [];
   if (error || currentDiagnostics.length || past.length || validations.length || currentValidation?.cross_review) {
     const details = el('details', null, 'stage-notes');
-    details.append(el('summary', 'Validation and attempt details'));
+    details.append(el('summary', t('Validation and attempt details')));
     if (error) details.append(el('pre', error, 'err-cell'));
     if (currentDiagnostics.length) details.append(el('pre', currentDiagnostics.join('\n')));
     if (currentValidation?.cross_review) details.append(el('pre', JSON.stringify(currentValidation.cross_review, null, 2)));
-    if (past.length) details.append(el('p', 'Earlier attempts', 'historical'), el('pre', past.join('\n\n')));
+    if (past.length) details.append(el('p', t('Earlier attempts'), 'historical'), el('pre', past.join('\n\n')));
     if (validations.length) {
       const history = el('details');
-      history.append(el('summary', 'Recorded validations'), el('pre', JSON.stringify(validations, null, 2)));
+      history.append(el('summary', t('Recorded validations')), el('pre', JSON.stringify(validations, null, 2)));
       details.append(history);
     }
     cell.append(details);
@@ -834,15 +839,15 @@ function stageNotes(job) {
 
 function displayOverview(data) {
   const projects = data.projects || [];
-  options(byId('projects'), [['', 'Select a project'], ...projects.map(item =>
+  options(byId('projects'), [['', t('Select a project')], ...projects.map(item =>
     [item.project, `${item.title} (${item.project})`])], selected);
 
   const models = (data.models || []).map(name => [name, name]);
   for (const id of ['models', 'role-model-select', 'continue-model-select']) options(byId(id), models);
 
   stagedImports = data.imports || [];
-  options(byId('staged-imports'), [['', 'None (create fresh project)'], ...stagedImports.map(item =>
-    [item.folder, `${item.folder} (${item.files.length} files)`])]);
+  options(byId('staged-imports'), [['', t('None (create fresh project)')], ...stagedImports.map(item =>
+    [item.folder, `${item.folder} (${t('{0} files', item.files.length)})`])]);
 
   const current = projects.find(item => item.project === selected);
   const description = byId('selected-project');
@@ -859,8 +864,8 @@ function displayOverview(data) {
   const devMode = data.developer_workflow || {};
   byId('dev-mode-note').textContent = current
     ? (devMode.disposable_native_edit_authorized
-        ? 'Developer mode: disposable project-scoped native edit session authorized (tests remain nonroot).'
-        : 'Developer mode: general read-only repository snapshot + structured file proposals.')
+        ? t('Developer mode: disposable project-scoped native edit session authorized (tests remain nonroot).')
+        : t('Developer mode: general read-only repository snapshot + structured file proposals.'))
     : '';
 
   const banner = byId('intervention-banner');
@@ -873,11 +878,11 @@ function displayOverview(data) {
   changed(banner, interventions, () => {
     const entries = interventions.map(item => {
       const detail = el('details');
-      detail.append(el('summary', `${roles[item.stage] || item.stage} · ${item.reason.replaceAll('_', ' ')}`),
-        el('pre', (item.diagnostics || []).join('\n') || 'No additional diagnostic reported.'));
+      detail.append(el('summary', `${roleLabel(item.stage)} · ${item.reason.replaceAll('_', ' ')}`),
+        el('pre', (item.diagnostics || []).join('\n') || t('No additional diagnostic reported.')));
       return detail;
     });
-    banner.replaceChildren(...(entries.length ? [el('strong', 'Human intervention required'), ...entries] : []));
+    banner.replaceChildren(...(entries.length ? [el('strong', t('Human intervention required')), ...entries] : []));
   });
 
   if (current) {
@@ -892,23 +897,23 @@ function displayOverview(data) {
     const freeze = current.test_spec_freeze || {};
     if (current.test_spec_sha256) {
       const originLabel = current.test_spec_origin === 'qa_engineer_pre_dev'
-        ? 'Frozen by QA Engineer before Developer'
-        : `Bound by operator ${current.test_spec_by}`;
+        ? t('Frozen by QA Engineer before Developer')
+        : t('Bound by operator {0}', current.test_spec_by);
       const details = Array.isArray(freeze.test_methods) && freeze.test_methods.length
-        ? ` · ${freeze.test_methods.length} test(s), target: ${(freeze.target_modules || []).join(', ')}`
+        ? ' · ' + t('{0} test(s), target: {1}', freeze.test_methods.length, (freeze.target_modules || []).join(', '))
         : '';
-      byId('test-spec-status').textContent = `Independent test spec: ${originLabel} (${current.test_spec_sha256})${details}`;
+      byId('test-spec-status').textContent = t('Independent test spec: {0} ({1})', originLabel, current.test_spec_sha256) + details;
     } else if (current.execution_mode === 'autonomous') {
-      byId('test-spec-status').textContent = 'QA Engineer will automatically generate, validate, hash and freeze independent acceptance tests before Developer runs (manual override optional).';
+      byId('test-spec-status').textContent = t('QA Engineer will automatically generate, validate, hash and freeze independent acceptance tests before Developer runs (manual override optional).');
     } else {
-      byId('test-spec-status').textContent = 'No independent test spec bound yet (in Autonomous mode, QA Engineer generates and freezes one automatically before Developer).';
+      byId('test-spec-status').textContent = t('No independent test spec bound yet (in Autonomous mode, QA Engineer generates and freezes one automatically before Developer).');
     }
     const rm = data.role_models || {};
     const rmKeys = Object.keys(rm);
     if (byId('role-models-status')) {
       byId('role-models-status').textContent = rmKeys.length
-        ? 'Role model overrides: ' + rmKeys.map(r => `${roles[r] || r} -> ${rm[r].model}`).join(', ')
-        : 'Role models: project default (policy routes retry to qwen2.5-coder:14b if Nemotron fails).';
+        ? t('Role model overrides: ') + rmKeys.map(r => `${roleLabel(r)} -> ${rm[r].model}`).join(', ')
+        : t('Role models: project default (policy routes retry to qwen2.5-coder:14b if Nemotron fails).');
     }
     const acceptedCount = (data.jobs || []).filter(j => j.accepted === 1 && !j.stage.endsWith('/release')).length;
     const hasFailed = (data.jobs || []).some(j => j.status === 'FAILED');
@@ -919,11 +924,12 @@ function displayOverview(data) {
       if (current.continuation) {
         const reused = (current.continuation.reused_stages || []).map(entry => {
           const role = typeof entry === 'string' ? entry : entry.role;
-          return roles[role] || role;
+          return roleLabel(role);
         }).filter(Boolean).join(', ');
-        byId('continue-status').textContent = `Continuation of ${current.continuation.parent_project} (authorized by ${current.continuation.reviewer}) · reused: ${reused} · resumed at: ${current.continuation.resume_stage}.`;
+        byId('continue-status').textContent = t('Continuation of {0} (authorized by {1}) · reused: {2} · resumed at: {3}.',
+          current.continuation.parent_project, current.continuation.reviewer, reused, roleLabel(current.continuation.resume_stage));
       } else if (hasFailed && acceptedCount > 0) {
-        byId('continue-status').textContent = `This project has ${acceptedCount} verified accepted stage(s) and a failed stage. You can authorize a new continuation revision without modifying this historical run.`;
+        byId('continue-status').textContent = t('This project has {0} verified accepted stage(s) and a failed stage. You can authorize a new continuation revision without modifying this historical run.', acceptedCount);
       } else {
         byId('continue-status').textContent = '';
       }
@@ -932,22 +938,22 @@ function displayOverview(data) {
       ? (current.submitted ? ['pause', 'cancel'] : ['submit', 'pause', 'cancel'])
       : (current.control === 'PAUSED' ? ['resume', 'cancel'] : []));
     const modeLabel = current.orchestration_mode === 'llm_assisted'
-      ? 'Orchestration: LLM-assisted'
-      : 'Orchestration: Deterministic';
+      ? t('Orchestration: LLM-assisted')
+      : t('Orchestration: Deterministic');
     const execLabel = current.execution_mode === 'autonomous'
-      ? 'Execution: Autonomous (policy-validated)'
-      : 'Execution: Supervised';
+      ? t('Execution: Autonomous (policy-validated)')
+      : t('Execution: Supervised');
     byId('project-state').textContent = `${current.control} · ${execLabel} · ${modeLabel} · ${current.model}`;
     changed(commands, [current.project, actions], () => {
         const focusedAction = commands.dataset.project === current.project && commands.contains(document.activeElement)
           ? document.activeElement.dataset.action : null;
         commands.dataset.project = current.project;
         commands.replaceChildren(...actions.map(action => {
-          const label = action === 'submit' ? 'Start now' : action[0].toUpperCase() + action.slice(1);
+          const label = t(action === 'submit' ? 'Start now' : action[0].toUpperCase() + action.slice(1));
           const button = el('button', label, 'secondary');
           button.dataset.action = action;
           button.onclick = () => perform(async () => {
-            if (action === 'cancel' && !window.confirm('Cancel queued work? A running turn will finish without promotion.')) return;
+            if (action === 'cancel' && !window.confirm(t('Cancel queued work? A running turn will finish without promotion.'))) return;
             await request('/api/control', { project: current.project, action });
           });
           return button;
@@ -979,7 +985,7 @@ function displayOverview(data) {
           row.dataset.stage = stage;
           const handoff = el('td');
           if (job.packet_sha256) {
-            const button = el('button', (!readOnly && job.accepted === 0) ? 'Review & Approve' : 'Inspect', 'secondary');
+            const button = el('button', (!readOnly && job.accepted === 0) ? t('Review & Approve') : t('Inspect'), 'secondary');
             button.onclick = () => perform(() => inspect(stage, job));
             handoff.append(button);
           }
@@ -988,22 +994,23 @@ function displayOverview(data) {
           const approval = el('td');
           const source = job.approval_source;
           const policy = isPolicyBlocked(job);
-          if (reusedRoles.has(stage)) approval.append(statusBadge('Checkpoint reused', 'reused'));
+          if (reusedRoles.has(stage)) approval.append(statusBadge(t('Checkpoint reused'), 'reused'));
           if (source === 'POLICY_VALIDATED' || (job.accepted === 1 && job.reviewer === 'POLICY_VALIDATED')) {
-            approval.append(statusBadge('Policy validated', 'validated'));
-          } else if (policy) approval.append(statusBadge('Policy blocked', 'waiting'));
+            approval.append(statusBadge(t('Policy validated'), 'validated'));
+          } else if (policy) approval.append(statusBadge(t('Policy blocked'), 'waiting'));
           else if (source && source !== 'POLICY_BLOCKED') {
-            approval.append(el('span', {CONTROLLER_DETERMINISTIC: 'Controller (deterministic)',
-              PENDING_HUMAN_REVIEW: 'Pending human review'}[source] || source));
+            approval.append(el('span', {CONTROLLER_DETERMINISTIC: t('Controller (deterministic)'),
+              PENDING_HUMAN_REVIEW: t('Pending human review')}[source] || source));
           }
           if (!approval.children.length) approval.textContent = '—';
-          const route = job.model_routing?.switched ? ` · Routed to ${job.model_routing.to_model}`
-            : job.execution_strategy === 'tool_free_local_llm' ? ' · Tool-free' : '';
-          const repairs = job.repair_attempts > 0 ? ` · ${job.repair_attempts} repair(s)` : '';
-          const counts = job.controller_driven ? 'Controller (0 LLM)' : job.agent_turns || job.model_requests
-            ? `${job.agent_turns || 0} turn(s) · ${job.completed_model_requests || 0}/${job.model_requests || 0} requests${repairs}${route}${job.truncated ? ' · Truncated' : ''}`
-            : job.attempts ? `${job.attempts}/${job.max_attempts || 3} attempt(s)${repairs}${route}` : '—';
-          row.append(el('th', roles[stage] || stage), status, approval, el('td', counts), stageNotes(job), handoff);
+          const route = job.model_routing?.switched ? ' · ' + t('Routed to {0}', job.model_routing.to_model)
+            : job.execution_strategy === 'tool_free_local_llm' ? ' · ' + t('Tool-free') : '';
+          const repairs = job.repair_attempts > 0 ? ' · ' + t('{0} repair(s)', job.repair_attempts) : '';
+          const counts = job.controller_driven ? t('Controller (0 LLM)') : job.agent_turns || job.model_requests
+            ? t('{0} turn(s) · {1}/{2} requests', job.agent_turns || 0, job.completed_model_requests || 0, job.model_requests || 0) +
+              repairs + route + (job.truncated ? ' · ' + t('Truncated') : '')
+            : job.attempts ? t('{0}/{1} attempt(s)', job.attempts, job.max_attempts || 3) + repairs + route : '—';
+          row.append(el('th', roleLabel(stage)), status, approval, el('td', counts), stageNotes(job), handoff);
           row.firstElementChild.scope = 'row';
           if (sameProject) row.querySelectorAll('details').forEach((detail, i) => {
             detail.open = openRows.get(stage)?.[i] === true;
@@ -1034,7 +1041,7 @@ async function inspect(role, job) {
   viewing = { project: selected, role, sha256: job.packet_sha256 };
   const query = new URLSearchParams(viewing);
   const data = await (await request('/api/artifact?' + query)).json();
-  byId('handoff-title').textContent = `${roles[role] || role} handoff`;
+  byId('handoff-title').textContent = t('{0} handoff', roleLabel(role));
   if (job.validations && job.validations.length) {
     byId('validation-section').hidden = false;
     byId('validation-view').textContent = JSON.stringify(job.validations, null, 2);
@@ -1058,7 +1065,7 @@ async function inspect(role, job) {
     } catch {}
   }
 
-  const placeholder = el('option', 'Choose a file');
+  const placeholder = el('option', t('Choose a file'));
   placeholder.value = '';
   byId('preview-files').replaceChildren(placeholder, ...files.map(name => el('option', name)));
   byId('preview-label').hidden = !files.length;
@@ -1077,11 +1084,11 @@ async function inspect(role, job) {
         verSection.hidden = false;
         for (const r of receipts) {
           const box = el('div', '', 'ver-item');
-          const status = r.passed ? 'PASS (exit 0)' : `FAIL (exit ${r.exit_code})`;
-          box.append(el('p', `${status} · Reviewer: ${r.source_reviewed_by} · SHA-256: ${r.evidence_sha256}`));
+          const status = r.passed ? t('PASS (exit 0)') : t('FAIL (exit {0})', r.exit_code);
+          box.append(el('p', t('{0} · Reviewer: {1} · SHA-256: {2}', status, r.source_reviewed_by, r.evidence_sha256)));
           if (r.log_preview) box.append(el('pre', r.log_preview));
           if (r.passed && job.accepted === 0) {
-            const useBtn = el('button', 'Use this passing receipt SHA-256', 'secondary');
+            const useBtn = el('button', t('Use this passing receipt SHA-256'), 'secondary');
             useBtn.type = 'button';
             useBtn.onclick = () => { byId('evidence-input').value = r.evidence_sha256; };
             box.append(useBtn);
@@ -1201,7 +1208,7 @@ if (byId('end-view-report')) {
     const q = new URLSearchParams({ format: 'md' });
     if (selectedRunId || enduranceRunId) q.set('run_id', selectedRunId || enduranceRunId);
     const res = await request('/api/endurance/report?' + q);
-    byId('endurance-report-title').textContent = `Final Endurance Report (${selectedRunId || enduranceRunId})`;
+    byId('endurance-report-title').textContent = t('Final Endurance Report ({0})', selectedRunId || enduranceRunId);
     byId('endurance-report-content').textContent = await res.text();
     if (!byId('endurance-report-dialog').open) byId('endurance-report-dialog').showModal();
   });
@@ -1246,7 +1253,7 @@ const fullscreen = byId('office-fullscreen');
 function syncFullscreen() {
   const open = document.fullscreenElement === officeCard || officeCard.classList.contains('expanded-office');
   fullscreen.setAttribute('aria-pressed', String(open));
-  fullscreen.textContent = open ? 'Exit fullscreen' : 'Fullscreen';
+  fullscreen.textContent = open ? t('Exit fullscreen') : t('Fullscreen');
 }
 fullscreen.onclick = async () => {
   if (document.fullscreenElement === officeCard) await document.exitFullscreen();
@@ -1303,7 +1310,7 @@ byId('mode-switch-form').onsubmit = event => {
     const reviewer = form.elements.reviewer.value.trim();
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Applying & revalidating…';
+      submitBtn.textContent = t('Applying & revalidating…');
     }
     try {
       const res = await (await request('/api/execution-mode', {
@@ -1316,13 +1323,14 @@ byId('mode-switch-form').onsubmit = event => {
       modeSyncedProject = selected;
       byId('switch-execution-mode').value = res.execution_mode;
       const msg = res.revalidation && res.revalidation.status && res.revalidation.status !== 'NO_PENDING_ARTIFACT'
-        ? `Mode switched to ${res.execution_mode}; pending ${res.revalidation.stage} revalidation: ${res.revalidation.status} (${res.revalidation.approval_source}).`
-        : `Mode switched to ${res.execution_mode}.`;
+        ? t('Mode switched to {0}; pending {1} revalidation: {2} ({3}).',
+          t(res.execution_mode), res.revalidation.stage, res.revalidation.status, res.revalidation.approval_source)
+        : t('Mode switched to {0}.', t(res.execution_mode));
       byId('message').textContent = msg;
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Apply execution mode';
+        submitBtn.textContent = t('Apply execution mode');
       }
     }
   });
@@ -1334,7 +1342,7 @@ byId('test-spec-form').onsubmit = event => {
     const data = Object.fromEntries(new FormData(event.target));
     const res = await (await request('/api/test-spec', { project: selected, ...data })).json();
     event.target.reset();
-    byId('message').textContent = `Independent test specification bound (SHA-256 ${res.sha256.slice(0, 12)}…).`;
+    byId('message').textContent = t('Independent test specification bound (SHA-256 {0}…).', res.sha256.slice(0, 12));
   });
 };
 
@@ -1344,7 +1352,7 @@ if (byId('role-model-form')) {
     perform(async () => {
       const data = Object.fromEntries(new FormData(event.target));
       const res = await (await request('/api/role-model', { project: selected, ...data })).json();
-      byId('message').textContent = `Role ${roles[res.role] || res.role} routed to ${res.model}.`;
+      byId('message').textContent = t('Role {0} routed to {1}.', roleLabel(res.role), res.model);
     });
   };
 }
@@ -1365,7 +1373,7 @@ if (byId('continue-form')) {
       modeSyncedProject = '';
       modeDirty = false;
       event.target.reset();
-      byId('message').textContent = `Created continuation ${res.project} from ${res.parent_project}; resuming at ${roles[res.resume_stage] || res.resume_stage}.`;
+      byId('message').textContent = t('Created continuation {0} from {1}; resuming at {2}.', res.project, res.parent_project, roleLabel(res.resume_stage));
     });
   };
 }
@@ -1403,7 +1411,7 @@ async function watch() {
   catch {
     if (activeTab === 'workspace') {
       displayResources({});
-      byId('telemetry').textContent = 'Telemetry unavailable';
+      byId('telemetry').textContent = t('Telemetry unavailable');
       const unknownActors = Object.keys(roles).filter(r => r !== 'release').map(r => ({
         agentId: r, name: roles[r], state: 'unknown', office_state: 'unknown',
         office_label: 'Offline or unknown', detail: 'Offline or unknown'
@@ -1450,6 +1458,22 @@ async function renderBrandLogo() {
   } catch {}
 }
 
+async function startStudio() {
+  try {
+    const health = await (await request('/health')).json();
+    localSession = health.local_session === true;
+  } catch {}
+  setActiveTab(parseHashTab(), false);
+  watch();
+}
+
+document.addEventListener('studio-language-change', () => {
+  updateSessionUi();
+  localChat.translate();
+  syncFullscreen();
+  if (activeTab === 'endurance') refreshEndurance(true).catch(() => {});
+  else if (activeTab === 'workspace') refresh().catch(() => {});
+});
+
 renderBrandLogo();
-setActiveTab(parseHashTab(), false);
-watch();
+startStudio();

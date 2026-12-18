@@ -35,7 +35,7 @@ From the project directory, run:
 .\Start-ASRLabWindows.ps1
 ```
 
-The launcher starts or validates Ollama, starts the OpenClaw gateway when needed, and starts or checks the dashboard. It reports the dashboard address and the access-key file location. On first launch, the dashboard creates its key at:
+The launcher starts or validates Ollama and the dashboard before waiting for the OpenClaw gateway. `npm start` opens the local chat in your default browser as soon as the dashboard is ready. Your browser starts a local session automatically. API clients can use the dashboard access key stored at:
 
 ```text
 %LOCALAPPDATA%\ASRLabStudio\dashboard-windows\dashboard.key
@@ -46,8 +46,6 @@ Open one of these local pages:
 - Workspace: `http://127.0.0.1:19001/#workspace`
 - Chat: `http://127.0.0.1:19001/#chat`
 - Endurance Monitor: `http://127.0.0.1:19001/#endurance`
-
-Enter the dashboard key when prompted. Keep it private; it grants access to the local dashboard.
 
 ## Optional tools
 

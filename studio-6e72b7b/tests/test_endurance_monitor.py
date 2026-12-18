@@ -181,6 +181,43 @@ class EnduranceMonitorTests(unittest.TestCase):
                     server.shutdown()
                     thread.join(timeout=4)
 
+    def test_read_only_local_browser_session(self):
+        with DashboardServer((HOST, 0), Handler) as server:
+            server.token = "manual-key"
+            server.workflow = None
+            server.read_only = True
+            origin = f"http://{HOST}:{server.server_port}"
+            browser = {"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "same-origin"}
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+
+            def send(method, path, headers):
+                conn = HTTPConnection(HOST, server.server_port, timeout=4)
+                try:
+                    conn.request(method, path, headers=headers)
+                    response = conn.getresponse()
+                    return response.status, json.loads(response.read())
+                finally:
+                    conn.close()
+
+            try:
+                self.assertEqual(send("GET", "/health", browser), (200, {"ok": True}))
+                server.local_browser_access = True
+                self.assertEqual(send("GET", "/health", browser), (200, {"ok": True, "local_session": True}))
+                self.assertEqual(send("GET", "/health", {}), (200, {"ok": True}))
+                self.assertEqual(send("GET", "/api/missing", browser)[0], 404)
+                self.assertEqual(send("GET", "/api/missing", {})[0], 401)
+                self.assertEqual(send("GET", "/api/missing", {**browser, "Sec-Fetch-Site": "same-site"})[0], 401)
+                self.assertEqual(send("GET", "/api/missing", {**browser, "Host": "other.example"})[0], 403)
+                self.assertEqual(send("GET", "/api/missing", {"Authorization": "Bearer manual-key"})[0], 404)
+                self.assertEqual(send("POST", "/api/control", browser)[0], 405)
+                self.assertEqual(send("POST", "/api/chat/response", {**browser, "Origin": origin + "0"})[0], 403)
+                server.read_only = False
+                self.assertEqual(send("GET", "/api/missing", browser)[0], 401)
+            finally:
+                server.shutdown()
+                thread.join(timeout=4)
+
 
     def test_multi_run_historical_selection_path_traversal_and_unified_permissions(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -35,6 +35,7 @@ FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/chat.js": ("chat.js", "text/javascript"),
+    "/i18n.js": ("i18n.js", "text/javascript"),
     "/chat.css": ("chat.css", "text/css"),
     "/office.js": ("office.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
@@ -571,8 +572,16 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def is_authorized(self):
+        if self.local_browser_session():
+            return True
         token = self.headers.get("Authorization", "")
         return token.isascii() and compare_digest(token, "Bearer " + self.server.token)
+
+    def local_browser_session(self):
+        return (getattr(self.server, "local_browser_access", False) and
+                getattr(self.server, "read_only", False) and
+                self.headers.get("Sec-Fetch-Site") == "same-origin" and
+                self.headers.get("Sec-Fetch-Mode") == "same-origin")
 
     def authorized(self):
         if self.is_authorized():
@@ -590,7 +599,10 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, (ASSETS / filename).read_bytes(), ctype)
             return
         if url.path == "/health":
-            self.json(200, {"ok": True})
+            status = {"ok": True}
+            if self.local_browser_session():
+                status["local_session"] = True
+            self.json(200, status)
             return
         workflow = self.server.workflow
         if url.path in {"/agents", "/status"}:

@@ -1,12 +1,13 @@
 'use strict';
 /*
- * ASRLab Enterprise Operations Floor Renderer (SAP R/3 Dark Mode)
+ * ASRLab virtual office renderer
  * Preserves window.ASRLabVirtualOffice API and MIT-licensed zone coordinates from
  * dashboard/vendor/star-office/layout.js while rendering a crisp, corporate
  * vector CAD floorplan and live multi-agent operational topology (zero external
  * assets, zero artificial activity, full prefers-reduced-motion support).
  */
 (function () {
+  const { t } = window.studioI18n;
   const ROLE_META = {
     main:          { short: 'ORC', name: 'Orchestrator', color: '#4a9ce8', accent: '#1b3550', seat: 0 },
     requirements:  { short: 'REQ', name: 'Requirements', color: '#5ba8ed', accent: '#1d3650', seat: 1 },
@@ -24,13 +25,13 @@
 
   const STATE_COLORS = {
     idle: '#47b881',
-    planning: '#f0ab00',
-    reading: '#f0ab00',
-    coding: '#f0ab00',
-    testing: '#f0ab00',
-    reviewing: '#f0ab00',
-    packaging: '#f0ab00',
-    documenting: '#f0ab00',
+    planning: '#57b1ff',
+    reading: '#57b1ff',
+    coding: '#57b1ff',
+    testing: '#57b1ff',
+    reviewing: '#57b1ff',
+    packaging: '#57b1ff',
+    documenting: '#57b1ff',
     waiting_for_approval: '#f0ab00',
     paused: '#939ee0',
     failed: '#e05252',
@@ -122,7 +123,7 @@
     ctx.fill();
 
     // Panel body
-    ctx.fillStyle = tintColor || '#15181e';
+    ctx.fillStyle = tintColor || '#152f4b';
     roundRectPath(ctx, x, y, w, h, 4);
     ctx.fill();
 
@@ -164,7 +165,7 @@
     ctx.font = 'bold 12px ' + FONT_SANS;
     ctx.fillStyle = '#e6eaf0';
     ctx.textAlign = 'left';
-    ctx.fillText(title, x + 20, y + 19);
+    ctx.fillText(t(title), x + 20, y + 19, w - 64);
 
     // Zone technical code badge on right
     ctx.font = '600 10.5px ' + FONT_MONO;
@@ -174,7 +175,7 @@
     ctx.textAlign = 'left';
 
     // Outer structural frame
-    ctx.strokeStyle = '#2a2f38';
+    ctx.strokeStyle = '#305477';
     ctx.lineWidth = 1;
     roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 4);
     ctx.stroke();
@@ -202,7 +203,7 @@
       ctx.fillStyle = 'rgba(200, 208, 220, 0.28)';
       ctx.fillRect(Math.round(x + cx - 13), y - 10, 24, 1.5);
       // Stand stem
-      ctx.fillStyle = '#303640';
+      ctx.fillStyle = '#345573';
       ctx.fillRect(Math.round(x + cx - 2), y - 3, 4, 3);
     }
   }
@@ -229,7 +230,7 @@
       ctx.font = '600 9.5px ' + FONT_MONO;
       ctx.fillStyle = '#7f8896';
       ctx.textAlign = 'right';
-      ctx.fillText(label, x + w - 8, y + h - 6);
+      ctx.fillText(t(label), x + w - 8, y + h - 6, w - 16);
       ctx.textAlign = 'left';
     }
   }
@@ -314,6 +315,10 @@
       this.floor.width = this.canvas.width;
       this.floor.height = this.canvas.height;
       this.drawRoom(this.floor.getContext('2d'), this.floor.width, this.floor.height);
+      document.addEventListener('studio-language-change', () => {
+        this.drawRoom(this.floor.getContext('2d'), this.floor.width, this.floor.height);
+        this.render();
+      });
       this.actors = [];
       this.positions = new Map();
       this.activeSummary = null;
@@ -368,8 +373,7 @@
     }
 
     drawRoom(ctx, w, h) {
-      // SAP Quartz Dark Neutral Graphite Canvas
-      ctx.fillStyle = '#101317';
+      ctx.fillStyle = '#10253f';
       ctx.fillRect(0, 0, w, h);
 
       // Subtle architectural blueprint background grid
@@ -389,21 +393,21 @@
       // Top Neutral Charcoal Command Header Bar
       const hgrad = ctx.createLinearGradient(0, 0, 0, 50);
       hgrad.addColorStop(0, '#1c2026');
-      hgrad.addColorStop(1, '#16191e');
+      hgrad.addColorStop(1, '#18334f');
       ctx.fillStyle = hgrad;
       ctx.fillRect(0, 0, w, 50);
-      ctx.fillStyle = '#f0ab00';
+      ctx.fillStyle = '#57b1ff';
       ctx.fillRect(0, 0, w, 2);
       ctx.fillStyle = '#292e37';
       ctx.fillRect(0, 50, w, 1);
 
       // Header left lockup
-      ctx.fillStyle = '#f0ab00';
+      ctx.fillStyle = '#57b1ff';
       ctx.fillRect(28, 16, 3, 18);
       ctx.font = 'bold 16px ' + FONT_SANS;
       ctx.fillStyle = '#eef1f5';
       ctx.textAlign = 'left';
-      ctx.fillText('ASRLab  ·  Engineering Operations Floor', 40, 30);
+      ctx.fillText(t('ASRLab  ·  Engineering Operations Floor'), 40, 30);
 
       // Header right telemetry badge
       ctx.fillStyle = '#111418';
@@ -419,7 +423,7 @@
       ctx.font = '600 11.5px ' + FONT_MONO;
       ctx.fillStyle = '#b4bcc8';
       ctx.textAlign = 'right';
-      ctx.fillText('OpenClaw SDLC Topology', w - 40, 29);
+      ctx.fillText(t('OpenClaw SDLC Topology'), w - 40, 29);
       ctx.textAlign = 'left';
 
       // Subtle inter-zone SDLC pipeline routing lines
@@ -430,15 +434,15 @@
       drawConnector(ctx, 910, 515, 932, 515);
 
       // 7 Engineered Operational Zones (Calm Neutral Graphite Surfaces)
-      drawZonePanel(ctx, 28,  72, 472, 180, 'PLANNING & ARCHITECTURE',        'Z-01', '#4a9ce8', '#15181e');
-      drawZonePanel(ctx, 28, 272, 472, 194, 'CODING, READING & DOCUMENTATION','Z-02', '#47b881', '#15181e');
-      drawZonePanel(ctx, 28, 486, 472, 152, 'QA TESTING & SECURITY LAB',      'Z-03', '#f0ab00', '#16191e');
+      drawZonePanel(ctx, 28,  72, 472, 180, 'PLANNING & ARCHITECTURE',        'Z-01', '#4a9ce8', '#152f4b');
+      drawZonePanel(ctx, 28, 272, 472, 194, 'CODING, READING & DOCUMENTATION','Z-02', '#47b881', '#152f4b');
+      drawZonePanel(ctx, 28, 486, 472, 152, 'QA TESTING & SECURITY LAB',      'Z-03', '#f0ab00', '#18334f');
 
-      drawZonePanel(ctx, 522,  72, 388, 366, 'STANDBY POOL  ·  IDLE / PAUSED','Z-04', '#828b98', '#15181e');
-      drawZonePanel(ctx, 522, 456, 388, 182, 'HUMAN APPROVAL GATE (SHA-256)', 'Z-05', '#f0ab00', '#16191e');
+      drawZonePanel(ctx, 522,  72, 388, 366, 'STANDBY POOL  ·  IDLE / PAUSED','Z-04', '#828b98', '#152f4b');
+      drawZonePanel(ctx, 522, 456, 388, 182, 'HUMAN APPROVAL GATE (SHA-256)', 'Z-05', '#f0ab00', '#18334f');
 
-      drawZonePanel(ctx, 932,  72, 320, 258, 'DEVOPS PACKAGING & SERVER BAY', 'Z-06', '#4db8c9', '#15181e');
-      drawZonePanel(ctx, 932, 348, 320, 290, 'ALERT & RECONCILIATION BAY',    'Z-07', '#e05252', '#17171c');
+      drawZonePanel(ctx, 932,  72, 320, 258, 'DEVOPS PACKAGING & SERVER BAY', 'Z-06', '#4db8c9', '#152f4b');
+      drawZonePanel(ctx, 932, 348, 320, 290, 'ALERT & RECONCILIATION BAY',    'Z-07', '#e05252', '#172b43');
 
       // Z-01 Planning & Architecture fixtures
       drawSchematicBoard(ctx, 138, 114, 252, 40, '#4a9ce8', 'SPEC / ARCH');
@@ -483,7 +487,7 @@
       const active = ACTIVE_STATES.has(state);
       const isCtrl = Boolean(actor.controller_driven);
       const stateColor = isCtrl && !active && state !== 'failed' ? '#4a9ce8' : (STATE_COLORS[state] || '#71859c');
-      const roleAccent = state === 'unknown' ? '#58697c' : (active ? '#f0ab00' : meta.color);
+      const roleAccent = state === 'unknown' ? '#58697c' : (active ? '#57b1ff' : meta.color);
 
       const x = Math.round(pos.x);
       const y = Math.round(pos.y);
@@ -511,7 +515,7 @@
       // Sleek Enterprise Agent Badge (Neutral Graphite Circle + Role Ring)
       const nodeGrad = ctx.createLinearGradient(x, y - 20, x, y + 20);
       nodeGrad.addColorStop(0, active ? '#2b2514' : '#22262e');
-      nodeGrad.addColorStop(1, active ? '#1b180e' : '#16191f');
+      nodeGrad.addColorStop(1, active ? '#163a5d' : '#142d48');
       ctx.fillStyle = nodeGrad;
       ctx.beginPath();
       ctx.arc(x, y, 20, 0, Math.PI * 2);
@@ -540,7 +544,7 @@
       // Corner operational LED dot
       const ledX = x + 14;
       const ledY = y - 14;
-      ctx.fillStyle = '#101317';
+      ctx.fillStyle = '#0e2137';
       ctx.beginPath();
       ctx.arc(ledX, ledY, 5.5, 0, Math.PI * 2);
       ctx.fill();
@@ -550,7 +554,7 @@
       ctx.fill();
 
       // Clean SAP Nameplate Pill beneath node
-      const pillLabel = isCtrl ? 'Orchestrator' : (meta.name || meta.short);
+      const pillLabel = t(isCtrl ? 'Orchestrator' : (meta.name || meta.short));
       ctx.font = '600 10.5px ' + FONT_SANS;
       const labelWidth = Math.max(58, Math.min(86, ctx.measureText(pillLabel).width + 12));
       const labelX = Math.max(labelWidth / 2 + 4, Math.min(this.canvas.width - labelWidth / 2 - 4, x));
@@ -560,7 +564,7 @@
       roundRectPath(ctx, labelX - labelWidth / 2, pillY, labelWidth, 18, 2);
       ctx.fill();
 
-      ctx.strokeStyle = active ? '#f0ab00' : (isCtrl ? '#4a9ce8' : '#303640');
+      ctx.strokeStyle = active ? '#57b1ff' : (isCtrl ? '#4a9ce8' : '#345573');
       ctx.lineWidth = 1;
       roundRectPath(ctx, labelX - labelWidth / 2 + 0.5, pillY + 0.5, labelWidth - 1, 17, 2);
       ctx.stroke();
@@ -571,7 +575,7 @@
       // Active / Waiting / Paused / Failed Status Callout above node
       if (active || state === 'waiting_for_approval' || state === 'failed' || state === 'paused') {
         const elapsed = formatElapsed(actor.elapsed_seconds);
-        const label = (actor.office_label || actor.detail) + (elapsed ? ' · ' + elapsed : '');
+        const label = t(actor.office_label || actor.detail) + (elapsed ? ' · ' + elapsed : '');
         ctx.font = 'bold 11.5px ' + FONT_SANS;
         const tw = Math.max(82, Math.min(280, ctx.measureText(label).width + 18));
         const bx = Math.max(12, Math.min(this.layout.game.width - tw - 12, x - tw / 2));
@@ -599,17 +603,17 @@
       const py = 660;
 
       let accent = '#47b881';
-      let line = this.actors.length ? 'All specialist roles in standby · Ready for dispatch' : 'Agent telemetry unavailable';
+      let line = t(this.actors.length ? 'All specialist roles in standby · Ready for dispatch' : 'Agent telemetry unavailable');
       if (this.activeSummary) {
-        accent = '#f0ab00';
+        accent = '#57b1ff';
         const a = this.activeSummary;
         const parts = [
-          a.name,
-          a.office_label,
-          a.project ? 'Project: ' + a.project : null,
+          t(a.name),
+          t(a.office_label),
+          a.project ? t('Project:') + ' ' + a.project : null,
           a.elapsed_seconds != null ? formatElapsed(a.elapsed_seconds) : null,
           a.model ? a.model : null,
-          'Turns ' + (a.agent_turns || 0) + ' / Reqs ' + (a.model_requests || 0),
+          t('Turns {0} / Reqs {1}', a.agent_turns || 0, a.model_requests || 0),
         ].filter(Boolean);
         line = parts.join('   ·   ');
       } else {
@@ -619,24 +623,24 @@
         const unknown = this.actors.length && this.actors.every(a => a.office_state === 'unknown');
         if (failed) {
           accent = '#e05252';
-          line = failed.name + ' · Failed (' + failed.detail + ')';
+          line = t('{0} · Failed ({1})', t(failed.name), failed.detail);
         } else if (waiting) {
           accent = '#f0ab00';
-          line = waiting.name + ' · Waiting for human SHA-256 approval';
+          line = t('{0} · Waiting for human SHA-256 approval', t(waiting.name));
         } else if (paused) {
           accent = '#939ee0';
-          line = 'Project paused · Worker will not dispatch new stages';
+          line = t('Project paused · Worker will not dispatch new stages');
         } else if (unknown) {
           accent = '#71859c';
-          line = 'Telemetry offline or unknown · Confirm local worker service';
+          line = t('Telemetry offline or unknown · Confirm local worker service');
         }
       }
 
       // SAP GUI Bottom Status Strip
-      ctx.fillStyle = '#15181e';
+      ctx.fillStyle = '#152f4b';
       roundRectPath(ctx, px, py, pw, ph, 3);
       ctx.fill();
-      ctx.strokeStyle = '#2a2f38';
+      ctx.strokeStyle = '#305477';
       ctx.lineWidth = 1;
       roundRectPath(ctx, px + 0.5, py + 0.5, pw - 1, ph - 1, 3);
       ctx.stroke();
@@ -658,7 +662,7 @@
 
       // Right operational count readout
       const online = this.actors.filter(a => (a.office_state || 'unknown') !== 'unknown').length;
-      const rightText = this.actors.length ? (online + '/' + this.actors.length + ' ROLES READY') : 'NO TELEMETRY';
+      const rightText = this.actors.length ? t('{0}/{1} ROLES READY', online, this.actors.length) : t('NO TELEMETRY');
       ctx.font = '600 11px ' + FONT_MONO;
       ctx.fillStyle = '#8fa4bc';
       ctx.textAlign = 'right';

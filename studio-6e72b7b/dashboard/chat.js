@@ -1,20 +1,21 @@
 'use strict';
 
 window.createStudioChat = ({ request, unlock }) => {
+  const { t, chatText } = window.studioI18n;
   const get = id => document.getElementById('chat-' + id);
   const labels = {
-    chat: 'Bir mesaj yaz…',
-    completion: 'Tamamlanacak metnin başlangıcını yaz…',
-    translation: 'Hedef dili belirt ve çevrilecek metni ekle…',
+    chat: 'Write a message…',
+    completion: 'Write the start of the text to complete…',
+    translation: 'Specify the target language and enter the text to translate…',
   };
   const examples = {
-    chat: [['Kodu açıkla', 'Bu kodu adım adım açıkla.\n\n'],
-      ['Metni özetle', 'Aşağıdaki metni üç maddede özetle.\n\n'],
-      ['Plan çıkar', 'Aşağıdaki hedef için uygulanabilir bir plan hazırla.\n\n']],
-    completion: [['Türkçe paragraf', 'Anadolu’da baharın ilk günlerinde'],
-      ['Kod tamamlama', 'Python’da bir liste oluşturmak için köşeli parantez kullanılır. Örnek\n\n']],
-    translation: [['Türkçeye çevir', 'Aşağıdaki metni Türkçeye çevir.\n\n'],
-      ['İngilizceye çevir', 'Aşağıdaki metni İngilizceye çevir.\n\n']],
+    chat: [['Explain code', 'Explain this code step by step.\n\n'],
+      ['Summarize text', 'Summarize the following text in three bullet points.\n\n'],
+      ['Make a plan', 'Make an actionable plan for the following goal.\n\n']],
+    completion: [['Continue a paragraph', 'On the first warm days of spring in Anatolia'],
+      ['Complete code', 'In Python, you can create a list with square brackets. Example\n\n']],
+    translation: [['Translate to Turkish', 'Translate the following text into Turkish.\n\n'],
+      ['Translate to English', 'Translate the following text into English.\n\n']],
   };
   let catalog = [];
   let chats = [];
@@ -23,6 +24,8 @@ window.createStudioChat = ({ request, unlock }) => {
   let unlocked = false;
   let viewingCatalog = false;
   let pending = null;
+  let statusMessage = '';
+  let loginError = '';
 
   const model = () => catalog.find(item => item.id === get('model').value);
   const effort = () => document.querySelector('[name="chat-effort"]:checked').value;
@@ -34,7 +37,8 @@ window.createStudioChat = ({ request, unlock }) => {
   };
 
   function status(message = '', error = false) {
-    get('status').textContent = message;
+    statusMessage = message;
+    get('status').textContent = chatText(message);
     get('status').dataset.error = String(error);
   }
 
@@ -50,20 +54,21 @@ window.createStudioChat = ({ request, unlock }) => {
     get('new').disabled = Boolean(pending);
     document.querySelectorAll('[name="chat-effort"]').forEach(input => { input.disabled = Boolean(pending); });
     get('history').querySelectorAll('button').forEach(button => { button.disabled = Boolean(pending); });
-    get('input').placeholder = labels[pick?.mode || 'chat'];
+    get('input').placeholder = t(labels[pick?.mode || 'chat']);
     const high = effort() === 'high';
-    get('profile-note').textContent = !pick?.ready ? '' : (pick.mode === 'chat'
-      ? (high ? 'Daha geniş bağlam ve daha uzun yanıt.' : 'Daha kısa yanıt ve daha düşük bellek kullanımı.')
-      : (high ? 'Daha uzun giriş ve çıktı.' : 'Daha kısa giriş ve çıktı.'));
+    get('profile-note').textContent = !pick?.ready ? '' : t(pick.mode === 'chat'
+      ? (high ? 'More context and a longer reply.' : 'Shorter replies and lower memory use.')
+      : (high ? 'Longer input and output.' : 'Shorter input and output.'));
   }
 
   function renderSuggestions() {
     const items = examples[model()?.mode || 'chat'];
     const buttons = items.map(([label, prompt]) => {
-      const button = element('button', label);
+      const button = element('button', t(label));
       button.type = 'button';
       button.onclick = () => {
-        get('input').value = prompt;
+        const text = prompt.trimEnd();
+        get('input').value = t(text) + prompt.slice(text.length);
         get('input').focus();
         controls();
       };
@@ -118,14 +123,14 @@ window.createStudioChat = ({ request, unlock }) => {
     const content = element('div', '', 'chat-content');
     if (streaming) content.textContent = message.content;
     else displayText(content, message.content);
-    article.append(element('header', message.role === 'user' ? 'Sen' : message.model), content);
+    article.append(element('header', message.role === 'user' ? t('You') : message.model), content);
     if (message.role === 'assistant' && !streaming && message.content) {
-      const copy = element('button', 'Kopyala');
+      const copy = element('button', t('Copy'));
       copy.type = 'button';
       copy.dataset.copy = '';
       copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(message.content); status('Yanıt kopyalandı.'); }
-        catch { status('Yanıt kopyalanamadı.', true); }
+        try { await navigator.clipboard.writeText(message.content); status('Reply copied.'); }
+        catch { status('Could not copy the reply.', true); }
       };
       article.append(copy);
     }
@@ -204,7 +209,7 @@ window.createStudioChat = ({ request, unlock }) => {
     get('messages').lastElementChild.replaceWith(streamingNode);
     const textNode = document.createTextNode('');
     streamingNode.querySelector('.chat-content').append(textNode);
-    status('Yanıt hazırlanıyor…');
+    status('Preparing reply…');
     let completed = false;
     try {
       const response = await request('/api/chat/response', { model: pick.id, effort: selectedEffort, messages }, controller.signal);
@@ -221,11 +226,11 @@ window.createStudioChat = ({ request, unlock }) => {
         }
         if (event.done) completed = true;
       });
-      if (!completed || !reply.content.trim()) throw new Error('Model yanıtı tamamlamadı. Mesajı yeniden gönderebilirsin.');
-      status('Yanıt tamamlandı.');
+      if (!completed || !reply.content.trim()) throw new Error('The model did not finish its reply. You can resend the message.');
+      status('Reply complete.');
     } catch (error) {
-      if (error.name === 'AbortError') status('Yanıt durduruldu.');
-      else status(error.message || 'Yerel modele ulaşılamadı.', true);
+      if (error.name === 'AbortError') status('Reply stopped.');
+      else status(error.message || 'Could not reach the local model.', true);
       if (!reply.content) chat.messages.pop();
     } finally {
       pending = null;
@@ -233,17 +238,31 @@ window.createStudioChat = ({ request, unlock }) => {
     }
   }
 
+  const modelLabel = item => item.ready ? item.label : `${item.label} · ${t('Preparing model')}`;
+
+  function translate() {
+    get('status').textContent = chatText(statusMessage);
+    get('login-error').textContent = chatText(loginError);
+    for (const [index, item] of catalog.entries()) {
+      get('model').options[index].textContent = modelLabel(item);
+    }
+    get('messages').querySelectorAll('.chat-message-user header').forEach(node => { node.textContent = t('You'); });
+    get('messages').querySelectorAll('[data-copy]').forEach(node => { node.textContent = t('Copy'); });
+    renderSuggestions();
+    controls();
+  }
+
   async function refreshModels() {
-    if (viewingCatalog || !unlocked) return;
+    if (viewingCatalog || !unlocked || pending) return;
     viewingCatalog = true;
     try {
       const data = await (await request('/api/chat/models')).json();
-      if (!unlocked) return;
+      if (!unlocked || pending) return;
       const select = get('model');
       const previous = select.value;
       catalog = data.models;
       select.replaceChildren(...catalog.map(item => {
-        const option = element('option', item.label + (item.ready ? '' : ' · hazırlanıyor'));
+        const option = element('option', modelLabel(item));
         option.value = item.id;
         option.disabled = !item.ready;
         option.title = item.id;
@@ -251,7 +270,7 @@ window.createStudioChat = ({ request, unlock }) => {
       }));
       const ready = catalog.filter(item => item.ready);
       if (ready.length) select.value = ready.some(item => item.id === previous) ? previous : ready[0].id;
-      if (!data.ollama_online) status('Ollama bağlantısı yok. Studio başlatıcısını kontrol et.', true);
+      if (!data.ollama_online) status('Ollama is offline. Check the Studio launcher.', true);
       else status();
       renderChat();
     } catch (error) {
@@ -278,11 +297,16 @@ window.createStudioChat = ({ request, unlock }) => {
     const errorNode = get('login-error');
     errorNode.hidden = true;
     try { await unlock(get('key').value); }
-    catch (error) { errorNode.textContent = error.message; errorNode.hidden = false; }
+    catch (error) {
+      loginError = error.message;
+      errorNode.textContent = chatText(loginError);
+      errorNode.hidden = false;
+    }
     finally { get('key').value = ''; }
   };
 
   return {
+    translate,
     sync(isActive, isUnlocked) {
       const refresh = isActive && isUnlocked && (!active || !unlocked);
       if (!isUnlocked && unlocked) {
@@ -290,6 +314,7 @@ window.createStudioChat = ({ request, unlock }) => {
         chats = [];
         current = undefined;
         catalog = [];
+        get('model').replaceChildren(element('option', t('Loading models…')));
         get('input').value = '';
         get('messages').replaceChildren();
         get('history').replaceChildren();

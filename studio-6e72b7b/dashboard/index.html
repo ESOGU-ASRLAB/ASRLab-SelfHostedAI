@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/chat.css">
+  <script src="/i18n.js" defer></script>
   <script src="/vendor/star-office/layout.js" defer></script>
   <script src="/office.js" defer></script>
   <script src="/chat.js" defer></script>
@@ -31,7 +32,12 @@
             </svg>
             Workspace
           </a>
-          <a href="#chat" id="nav-chat" class="nav-tab">Sohbet</a>
+          <a href="#chat" id="nav-chat" class="nav-tab">
+            <svg class="nav-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M2.25 3.25h11.5v7.5H7L3.25 13.5v-2.75h-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            Chat
+          </a>
           <a href="#endurance" id="nav-endurance" class="nav-tab">
             <svg class="nav-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M1.75 9.25h2.5l1.8-4.5 2.4 6.5 1.75-3.5h4.05" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -41,6 +47,10 @@
         </nav>
       </div>
       <div class="masthead-right">
+        <div class="language-picker" role="group" aria-label="Interface language">
+          <button type="button" data-studio-language="en" aria-label="English" lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-studio-language="tr" aria-label="Türkçe" lang="tr" aria-pressed="false">TR</button>
+        </div>
         <span id="runtime-status-pill" class="status completed">Local Runtime · Loopback</span>
         <span id="session-pill" class="status">Locked</span>
         <button type="button" id="session-lock-btn" class="secondary nav-btn" hidden>Lock session</button>
@@ -425,33 +435,33 @@
       </section>
     </section>
 
-    <section id="view-chat" class="tab-view local-chat" aria-labelledby="chat-title" lang="tr" hidden>
+    <section id="view-chat" class="tab-view local-chat" aria-labelledby="chat-title" hidden>
       <div class="chat-lock" id="chat-lock">
         <form id="chat-login">
-          <h1>Yerel sohbet</h1>
-          <label for="chat-key">Studio erişim anahtarı</label>
+          <h1>Local chat</h1>
+          <label for="chat-key">Studio access key</label>
           <input id="chat-key" type="password" autocomplete="off" required>
-          <button type="submit">Oturumu aç</button>
+          <button type="submit">Sign in</button>
           <p id="chat-login-error" role="alert" hidden></p>
         </form>
       </div>
 
       <div class="chat-shell" id="chat-shell" hidden>
-        <aside class="chat-sidebar" aria-label="Sohbet geçmişi">
-          <button id="chat-new" class="chat-new" type="button"><span aria-hidden="true">+</span> Yeni sohbet</button>
-          <h2>Sohbetler</h2>
+        <aside class="chat-sidebar" aria-label="Chat history">
+          <button id="chat-new" class="chat-new" type="button"><span aria-hidden="true">+</span> New chat</button>
+          <h2>Chats</h2>
           <ol id="chat-history" class="chat-history"></ol>
         </aside>
 
         <div class="chat-stage">
           <header class="chat-toolbar">
-            <h1 id="chat-title">Yerel sohbet</h1>
+            <h1 id="chat-title">Local chat</h1>
             <div class="chat-controls">
               <label class="chat-model" for="chat-model"><span>Model</span>
-                <select id="chat-model" disabled><option value="">Modeller yükleniyor…</option></select>
+                <select id="chat-model" disabled><option value="">Loading models…</option></select>
               </label>
               <fieldset class="chat-effort" aria-describedby="chat-profile-note">
-                <legend>Performans</legend>
+                <legend>Performance</legend>
                 <label><input type="radio" name="chat-effort" value="medium" checked><span>Medium</span></label>
                 <label><input type="radio" name="chat-effort" value="high"><span>High</span></label>
               </fieldset>
@@ -460,20 +470,26 @@
 
           <div class="chat-body" id="chat-scroll">
             <div class="chat-empty" id="chat-empty">
-              <h2>Ne üzerinde çalışalım?</h2>
+              <div class="chat-empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>
+                  <path d="M8 10h8m-8 3h5"/>
+                </svg>
+              </div>
+              <h2>What should we work on?</h2>
               <div id="chat-suggestions" class="chat-suggestions"></div>
             </div>
-            <div id="chat-messages" class="chat-messages" role="log" aria-label="Mesajlar" aria-live="off" hidden></div>
+            <div id="chat-messages" class="chat-messages" role="log" aria-label="Messages" aria-live="off" hidden></div>
           </div>
 
           <footer class="chat-footer">
             <div class="chat-footer-inner">
               <div id="chat-status" class="chat-status" role="status" aria-live="polite"></div>
               <form id="chat-composer" class="chat-composer">
-                <label for="chat-input" class="sr-only">Mesaj</label>
-                <textarea id="chat-input" rows="1" maxlength="8000" placeholder="Bir mesaj yaz…" required></textarea>
-                <button id="chat-stop" class="chat-stop" type="button" hidden>Durdur</button>
-                <button id="chat-send" type="submit" disabled>Gönder <span aria-hidden="true">↑</span></button>
+                <label for="chat-input" class="sr-only">Message</label>
+                <textarea id="chat-input" rows="1" maxlength="8000" placeholder="Write a message…" required></textarea>
+                <button id="chat-stop" class="chat-stop" type="button" hidden>Stop</button>
+                <button id="chat-send" type="submit" disabled>Send <span aria-hidden="true">↑</span></button>
               </form>
               <p id="chat-profile-note" class="chat-profile-note"></p>
             </div>
